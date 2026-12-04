@@ -1,0 +1,58 @@
+# Hemodialysis Blood Return & Termination Simulator
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Platform](https://img.shields.io/badge/Platform-Web%20Browser%20(PC%20%2F%20Smartphone)-green)
+![Language](https://img.shields.io/badge/Language-English%20%2F%20Japanese-orange)
+
+<table>
+<tr>
+<td valign="top" width="480">
+
+日本語版: [README.ja.md](README.ja.md)
+
+An interactive, browser-based educational simulator for practicing **hemodialysis blood return (saline displacement rinseback & auto rinseback), clamp/pump interlocks, decannulation, thrill-checked hemostasis, sealed sharps/circuit waste disposal, and glove removal with hand hygiene**.
+
+Designed around **manual saline-displacement rinseback** to build foundational understanding for routine safety and emergency/disaster contingencies, while also allowing trainees to switch to **Auto Rinseback** and **Saline / Online** fluid sources. Includes a **"💡 Lecture" button** that circles and blinks the next recommended control whenever a beginner gets stuck.
+
+**Live demo:** https://kariagepompadour.github.io/hemodialysis-blood-return-simulator/
+
+</td>
+<td valign="top" width="320">
+
+<img src="poster_en.png" width="320" alt="Hemodialysis Blood Return & Termination Simulator poster (EN)">
+
+</td>
+</tr>
+</table>
+
+> **⚠️ Medical Disclaimer**  
+> This software is an educational training simulator only and is not intended for clinical diagnosis, patient treatment, or as a substitute for official medical device instructions. Content is aligned with the Japanese Association of Dialysis Physicians' *Guidelines for Standard Hemodialysis Procedure and Prevention of Infection in Maintenance Hemodialysis Facilities (6th ed.)* and the Japanese Society for Dialysis Therapy's *Specialist Training Manual (6th ed.)*, but exact procedures vary by facility and manufacturer. Always follow your institution's manuals and manufacturer IFUs in clinical practice.
+
+---
+
+## Key Features
+
+1. **Manual Saline-Displacement Rinseback Focus + Auto Rinseback Mode**
+   - **Manual Rinseback (Default):** Step through arterial-side saline displacement and dialyzer/venous-side displacement with pump ON/OFF (`Spacebar`) and clamp states.
+   - **Auto Rinseback Mode:** Experience automated rinseback sequences while verifying required clamp states and fluid supply.
+2. **"💡 Lecture" Button (Next-Step Spotlight)**
+   - Whenever a trainee is unsure what to click next, toggling **"💡 Lecture"** highlights the exact next clamp, pump control, or termination button with a blinking ring and explains why.
+3. **Guideline-Aligned Termination, Hemostasis & Infection Control**
+   - **Hand Hygiene & PPE:** Emphasizes hand hygiene before and after procedures, wearing fresh disposable gloves (plus gown/apron, mask, eye protection as indicated), and immediate glove disposal followed by hand hygiene.
+   - **Decannulation & Hemostasis:** Covers pump stop, clamp closure, safe decannulation sequence, and thrill-preserving compression followed by gradual release and hemostasis check.
+   - **Sealed Disposal & No Recapping:** Disposes used needles directly into a puncture-resistant container without recapping, seals used dialyzer/tubing as a closed circuit for infectious waste, and performs hand hygiene right after removing gloves.
+4. **Bilingual Interface (`EN / JP`) & Responsive Layout**
+   - Works across desktop landscape and mobile portrait viewports with instant language switching.
+
+---
+
+## Related Educational Tools
+- **Companion Setup & Priming Simulator:** [hemodialysis-setup-simulator](https://github.com/kariagepompadour/hemodialysis-setup-simulator) ([live demo](https://kariagepompadour.github.io/hemodialysis-setup-simulator/))
+- **[Virtual Anesthesia Machine — B. Braun Diapact CRRT Simulation (University of Florida)](https://vam.anest.ufl.edu/simulations/dialysissimulation.php)**
+- **[OPENPediatrics Peritoneal Dialysis Simulator](https://www.openpediatrics.org/assets/simulator/peritoneal-dialysis-simulator)**
+
+---
+
+## License & Author
+- **License:** MIT License — Copyright (c) 2026 Kariage POMPADOUR Entertainment Corporation
+- **Author:** KARIAGEPOMPADOUR

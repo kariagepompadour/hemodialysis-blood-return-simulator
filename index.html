@@ -1,0 +1,1752 @@
+<!--
+  Hemodialysis Blood Return & Termination Simulator
+  Copyright (c) 2026 Kariage POMPADOUR Entertainment Corporation
+  Released under the MIT License
+-->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Interactive browser-based hemodialysis blood return (rinseback), decannulation, hemostasis, and infection control simulator aligned with Japanese Society for Dialysis Therapy and Japanese Association of Dialysis Physicians guidelines.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self';">
+<link rel="icon" href="data:,">
+<title>Hemodialysis Blood Return & Termination Simulator | 血液透析 返血・抜針・止血シミュレーター</title>
+<style>
+  :root {
+    --bg-dark: #0f172a;
+    --panel-bg: #1e293b;
+    --accent-blue: #0284c7;
+    --artery-red: #e63946;
+    --vein-blue: #2563eb;
+    --saline-cyan: #00b4d8;
+    --text-main: #f8fafc;
+    --accent-green: #10b981;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  body {
+    margin: 0; padding: 0; background: var(--bg-dark); color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+    display: flex; flex-direction: column; height: 100dvh; overflow: hidden;
+  }
+  header {
+    background: var(--panel-bg); padding: 6px 10px; display: flex;
+    align-items: center; justify-content: space-between; border-bottom: 1px solid #334155; gap: 6px; flex-wrap: wrap;
+  }
+  .title-area { display: flex; align-items: center; gap: 6px; }
+  .badge { background: #dc2626; color: #fff; font-size: 9.5px; font-weight: bold; padding: 2px 6px; border-radius: 4px; }
+  h1 { font-size: 13px; margin: 0; font-weight: 700; }
+  .switch-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .mode-switch { display: flex; background: #0f172a; border-radius: 6px; padding: 2px; border: 1px solid #334155; }
+  .mode-btn { background: transparent; color: #94a3b8; border: none; padding: 4px 7px; font-size: 10px; font-weight: bold; border-radius: 4px; cursor: pointer; }
+  .mode-btn.active { background: var(--accent-blue); color: #fff; }
+  .mode-btn.manual-active { background: #d97706; color: #fff; }
+  .mode-btn.lang-active { background: #6366f1; color: #fff; }
+  .controls { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+  button.action-btn { border: none; border-radius: 6px; padding: 5px 8px; font-size: 10.5px; font-weight: bold; cursor: pointer; transition: box-shadow 0.2s; }
+  button.action-btn:active { transform: scale(0.95); }
+  .btn-guide { background: #334155; color: #e2e8f0; }
+  .btn-guide.active { background: #0369a1; color: #fff; }
+  .btn-lecture { background: #f59e0b; color: #1e1b4b; }
+  .btn-lecture.active { background: #fbbf24; color: #0f172a; box-shadow: 0 0 0 2px #fff; }
+  .btn-reset { background: #475569; color: #fff; }
+  .btn-step { background: var(--accent-green); color: #052e16; font-size: 11px; padding: 6px 10px; }
+  .btn-auto { background: #0284c7; color: #ffffff; font-size: 11px; padding: 6px 10px; }
+  .btn-finish { background: #ef4444; color: #ffffff; font-size: 11px; padding: 6px 11px; }
+
+  @keyframes btnDomBlink {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.9); transform: scale(1); }
+    50% { box-shadow: 0 0 0 6px rgba(251, 191, 36, 0.25); transform: scale(1.04); }
+  }
+  .dom-lecture-blink {
+    animation: btnDomBlink 1s infinite !important;
+    outline: 2.5px solid #fde047;
+  }
+
+  .status-bar {
+    background: #020617; padding: 5px 10px; font-size: 11px; color: #cbd5e1;
+    display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; gap: 6px;
+  }
+  .status-bar.lecture-mode { background: #451a03; border-bottom-color: #f59e0b; }
+  #status-msg { color: #38bdf8; font-weight: 600; line-height: 1.3; }
+  .status-bar.lecture-mode #status-msg { color: #fde68a; }
+  .status-bar.leak-alert { background: #450a0a; border-bottom-color: #ef4444; }
+  .status-bar.leak-alert #status-msg { color: #fecaca; }
+
+  .step-pills { display: flex; gap: 3px; flex-shrink: 0; }
+  .pill { padding: 2px 6px; border-radius: 10px; font-size: 9.5px; font-weight: bold; background: #1e293b; color: #64748b; }
+  .pill.active { background: #0284c7; color: #fff; }
+  .pill.done { background: #10b981; color: #052e16; }
+
+  .workspace { flex: 1; position: relative; overflow: hidden; touch-action: none; }
+  svg { width: 100%; height: 100%; display: block; }
+  .clamp-btn { cursor: pointer; }
+  .manual-pump-btn { cursor: pointer; }
+  .manual-pump-btn:hover rect { filter: brightness(1.15); }
+  .term-action-btn { cursor: pointer; }
+  .term-action-btn:hover rect { filter: brightness(1.12); }
+
+  .guide-highlight { animation: pulse 1.4s infinite; }
+  @keyframes pulse { 0%, 100% { stroke-opacity: 0.25; } 50% { stroke-opacity: 1; } }
+
+  @keyframes lectureRingPulse {
+    0%, 100% { stroke-opacity: 1; stroke-width: 4.5; }
+    50% { stroke-opacity: 0.15; stroke-width: 2; }
+  }
+  .lecture-ring {
+    animation: lectureRingPulse 0.95s ease-in-out infinite;
+  }
+
+  @keyframes flowAnim { to { stroke-dashoffset: -24; } }
+  .flowing-saline { stroke-dasharray: 8 4; animation: flowAnim 0.55s linear infinite; }
+  .flowing-blood { stroke-dasharray: 10 4; animation: flowAnim 0.65s linear infinite; }
+
+  @keyframes spinPump {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  .pump-spinning {
+    transform-origin: 36px 36px;
+    animation: spinPump 1.1s linear infinite;
+  }
+
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.76);
+    display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px;
+  }
+  .modal-box {
+    background: #1e293b; border: 2px solid #475569; border-radius: 12px;
+    max-width: 520px; width: 100%; padding: 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+  }
+  .modal-box.success { border-color: var(--accent-green); }
+  .modal-box.error { border-color: var(--artery-red); }
+  .modal-title { font-size: 16px; font-weight: bold; margin: 0 0 10px 0; }
+  .modal-body { font-size: 13px; line-height: 1.6; color: #e2e8f0; margin-bottom: 16px; }
+  .modal-body ul { margin: 8px 0; padding-left: 20px; }
+  .modal-close { width: 100%; background: var(--accent-blue); color: white; padding: 10px; font-size: 14px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
+
+  @media (max-width: 720px) {
+    header { padding: 5px 8px; gap: 4px; }
+    h1 { font-size: 12px; }
+    .status-bar { flex-direction: column; align-items: flex-start; padding: 4px 8px; font-size: 10.5px; }
+    .step-pills { align-self: flex-end; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-area">
+    <span class="badge">HD RINSEBACK SIM</span>
+    <h1 id="app-title">血液透析 返血・抜針・止血シミュレーター</h1>
+  </div>
+
+  <div class="switch-group">
+    <div class="mode-switch">
+      <button id="lang-ja" class="mode-btn lang-active" onclick="setLang('ja')">JP</button>
+      <button id="lang-en" class="mode-btn" onclick="setLang('en')">EN</button>
+    </div>
+    <div class="mode-switch">
+      <button id="rb-manual" class="mode-btn manual-active" onclick="setReturnMode('manual')">手動(生食置換)</button>
+      <button id="rb-auto" class="mode-btn" onclick="setReturnMode('auto')">自動返血</button>
+    </div>
+    <div class="mode-switch">
+      <button id="fluid-saline" class="mode-btn active" onclick="setFluidSource('saline')">生食バッグ</button>
+      <button id="fluid-online" class="mode-btn" onclick="setFluidSource('online')">オンライン置換</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="btn-lecture" class="action-btn btn-lecture" onclick="toggleLecture()">💡 レクチャー</button>
+    <button id="btn-guide" class="action-btn btn-guide active" onclick="toggleGuide()">ガイド: ON</button>
+    <button id="btn-reset" class="action-btn btn-reset" onclick="resetGame()">リセット</button>
+    <button id="btn-main-action" class="action-btn btn-step" onclick="runMainStepAction()">▶ 返血を実行</button>
+  </div>
+</header>
+
+<div id="status-bar" class="status-bar">
+  <span id="status-msg">STEP1: 血液ポンプを停止し、補液(生食/置換)を開けてA側・V側の生食置換返血へ進みましょう</span>
+  <div class="step-pills">
+    <span id="pill-1" class="pill active">1.返血準備</span>
+    <span id="pill-2" class="pill">2.生食置換返血</span>
+    <span id="pill-3" class="pill">3.抜針・止血・廃棄</span>
+    <span id="pill-4" class="pill">4.手袋脱衣・手指衛生</span>
+  </div>
+</div>
+
+<div class="workspace">
+  <svg id="game-svg" viewBox="0 0 1080 600" preserveAspectRatio="xMidYMid meet">
+    <defs>
+      <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
+        <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#1e293b" stroke-width="1"/>
+      </pattern>
+    </defs>
+    <rect id="bg-rect" width="1080" height="600" fill="url(#grid)" />
+
+    <!-- ========================================== -->
+    <!-- 左端：患者さんの腕（AVFシャント＆穿刺針）  -->
+    <!-- ========================================== -->
+    <g id="patient-arm-panel" transform="translate(16, 40)">
+      <rect x="0" y="0" width="144" height="395" rx="14" fill="#1e293b" stroke="#f59e0b" stroke-width="2.5"/>
+      <text id="lbl-arm-title" x="72" y="22" fill="#fbbf24" font-size="10.5" font-weight="bold" text-anchor="middle">患者AVFシャント腕</text>
+      <text id="lbl-arm-sub" x="72" y="36" fill="#cbd5e1" font-size="8.8" text-anchor="middle">透析終了・返血待機中</text>
+
+      <path d="M 42 54 C 36 138, 34 258, 44 373 L 102 373 C 110 258, 108 138, 102 54 Z" fill="#fed7aa" stroke="#fdba74" stroke-width="2"/>
+      <path d="M 65 353 C 58 288, 82 218, 68 138 C 62 103, 72 78, 74 60" fill="none" stroke="#dc2626" stroke-width="8" stroke-linecap="round" opacity="0.7"/>
+      <text id="lbl-arm-distal" x="72" y="364" fill="#7c2d12" font-size="8.2" font-weight="bold" text-anchor="middle">吻合部(末梢)</text>
+      <text id="lbl-arm-proximal" x="72" y="69" fill="#7c2d12" font-size="8.2" font-weight="bold" text-anchor="middle">中枢側(心臓へ)</text>
+
+      <!-- 静脈側穿刺針 -->
+      <g id="needle-v-group" transform="translate(44, 102)">
+        <rect id="needle-v-box" x="0" y="0" width="88" height="46" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+        <text id="lbl-shunt-v1" x="44" y="15" fill="#1e40af" font-size="8.8" font-weight="bold" text-anchor="middle">静脈側穿刺針(返血)</text>
+        <text id="lbl-shunt-v2" x="44" y="27" fill="#1d4ed8" font-size="7.5" text-anchor="middle">中枢側・青ライン</text>
+        <text id="needle-v-state" x="44" y="39" fill="#065f46" font-size="7.5" font-weight="bold" text-anchor="middle">留置中</text>
+        <circle class="port-visual" data-port="shunt_v" cx="88" cy="34" r="7.5" fill="#2563eb" stroke="#fff" stroke-width="2"/>
+      </g>
+
+      <!-- 動脈側穿刺針 -->
+      <g id="needle-a-group" transform="translate(44, 232)">
+        <rect id="needle-a-box" x="0" y="0" width="88" height="46" rx="6" fill="#fee2e2" stroke="#e63946" stroke-width="2"/>
+        <text id="lbl-shunt-a1" x="44" y="15" fill="#991b1b" font-size="8.8" font-weight="bold" text-anchor="middle">動脈側穿刺針(脱血)</text>
+        <text id="lbl-shunt-a2" x="44" y="27" fill="#b91c1c" font-size="7.5" text-anchor="middle">末梢側・赤ライン</text>
+        <text id="needle-a-state" x="44" y="39" fill="#065f46" font-size="7.5" font-weight="bold" text-anchor="middle">留置中</text>
+        <circle class="port-visual" data-port="shunt_a" cx="88" cy="34" r="7.5" fill="#e63946" stroke="#fff" stroke-width="2"/>
+      </g>
+
+      <!-- 止血状況インジケータ -->
+      <rect x="8" y="294" width="128" height="44" rx="6" fill="#0f172a" stroke="#475569"/>
+      <text id="lbl-hemo-title" x="72" y="309" fill="#fbbf24" font-size="8" font-weight="bold" text-anchor="middle">止血・スリル確認</text>
+      <text id="lbl-hemo-status" x="72" y="325" fill="#cbd5e1" font-size="8.2" font-weight="bold" text-anchor="middle">未抜針</text>
+    </g>
+
+    <!-- ========================================== -->
+    <!-- 中央：コンソール本体（返血構成）            -->
+    <!-- ========================================== -->
+    <g id="console-wrapper" transform="translate(145, 0)">
+      <g id="console-body">
+        <rect x="30" y="18" width="580" height="425" rx="14" fill="#e2e8f0" stroke="#94a3b8" stroke-width="3"/>
+        <path d="M 30 32 Q 30 18 44 18 L 596 18 Q 610 18 610 32 L 610 52 L 30 52 Z" fill="#334155"/>
+        <text x="50" y="40" fill="#ffffff" font-size="12.5" font-weight="bold" letter-spacing="0.8">DIALYSIS CONSOLE — BLOOD RETURN (RINSEBACK) &amp; TERMINATION</text>
+
+        <!-- 液晶モニタ -->
+        <rect x="415" y="64" width="180" height="145" rx="8" fill="#0f172a" stroke="#475569" stroke-width="2"/>
+        <rect x="422" y="71" width="166" height="22" rx="4" fill="#dc2626"/>
+        <text id="lcd-mode-title" x="505" y="86" fill="#fff" font-size="10" font-weight="bold" text-anchor="middle">手動生食置換返血モード</text>
+        <text id="lcd-status" x="505" y="116" fill="#38bdf8" font-size="11" font-weight="bold" text-anchor="middle">治療終了・返血準備</text>
+        <text id="lcd-sub" x="505" y="135" fill="#cbd5e1" font-size="9" text-anchor="middle">ポンプ停止(Space)し</text>
+        <text id="lcd-sub2" x="505" y="149" fill="#cbd5e1" font-size="9" text-anchor="middle">補液ラインを開けてください</text>
+        <rect x="426" y="168" width="76" height="32" rx="4" fill="#1e293b"/>
+        <text id="lcd-rb-lbl" x="464" y="181" fill="#34d399" font-size="8" text-anchor="middle">血液置換率</text>
+        <text id="lcd-rb-disp" x="464" y="195" fill="#f87171" font-size="10" font-weight="bold" text-anchor="middle">0% (血液)</text>
+        <rect x="508" y="168" width="76" height="32" rx="4" fill="#1e293b"/>
+        <text id="lcd-vp-lbl" x="546" y="181" fill="#60a5fa" font-size="8.5" text-anchor="middle">静脈圧</text>
+        <text id="lcd-vpress" x="546" y="195" fill="#60a5fa" font-size="10" font-weight="bold" text-anchor="middle">+95 mmHg</text>
+
+        <!-- 生食ハンガー＆バッグ -->
+        <g id="saline-hanger-group">
+          <rect x="78" y="6" width="8" height="18" fill="#94a3b8"/>
+          <path d="M 68 10 L 98 10" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/>
+          <rect id="saline-bag-mount" x="54" y="64" width="56" height="76" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+          <rect id="saline-bag-liquid" x="57" y="88" width="50" height="49" rx="5" fill="#38bdf8" opacity="0.8"/>
+          <text id="lbl-saline-bag" x="82" y="108" fill="#0369a1" font-size="9.5" font-weight="bold" text-anchor="middle">生食</text>
+          <text id="lbl-saline-vol" x="82" y="121" fill="#0369a1" font-size="8" text-anchor="middle">1000mL</text>
+          <circle class="port-visual" data-port="saline_out" cx="82" cy="143" r="7" fill="#00b4d8" stroke="#fff" stroke-width="2"/>
+        </g>
+
+        <!-- オンライン置換液ポート -->
+        <g id="online-sub-port-group" visibility="hidden">
+          <rect x="46" y="72" width="86" height="58" rx="8" fill="#0f172a" stroke="#00b4d8" stroke-width="2"/>
+          <text id="lbl-sub-port1" x="89" y="92" fill="#38bdf8" font-size="9.5" font-weight="bold" text-anchor="middle">置換液ポート</text>
+          <text id="lbl-sub-port2" x="89" y="106" fill="#94a3b8" font-size="8.5" text-anchor="middle">(清浄化透析液)</text>
+          <circle class="port-visual" data-port="online_sub_out" cx="89" cy="130" r="8" fill="#00b4d8" stroke="#fff" stroke-width="2"/>
+        </g>
+
+        <!-- 血液ポンプ＋運転/停止トグル -->
+        <g id="console-pump-group" transform="translate(134, 184)">
+          <circle cx="36" cy="36" r="40" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
+          <circle cx="36" cy="36" r="34" fill="#334155" stroke="#e63946" stroke-width="3"/>
+          <path d="M 14 36 A 22 22 0 1 1 58 36" fill="none" stroke="#f87171" stroke-width="6" stroke-linecap="round"/>
+          <g id="pump-rotor" class="pump-spinning">
+            <circle cx="36" cy="36" r="14" fill="#64748b" stroke="#cbd5e1" stroke-width="1.5"/>
+            <line x1="24" y1="36" x2="48" y2="36" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>
+            <circle cx="25" cy="36" r="3" fill="#e2e8f0"/>
+            <circle cx="47" cy="36" r="3" fill="#e2e8f0"/>
+          </g>
+          <text id="lbl-part-pump" x="36" y="65" fill="#fde047" font-size="8" font-weight="bold" text-anchor="middle">送血方向 ↻</text>
+          <circle class="port-visual" data-port="pump_from_a" cx="12" cy="60" r="6.5" fill="#e63946" stroke="#fff" stroke-width="2"/>
+          <circle class="port-visual" data-port="pump_to_achamber" cx="68" cy="36" r="6.5" fill="#e63946" stroke="#fff" stroke-width="2"/>
+        </g>
+
+        <!-- ポンプ 運転/停止 ボタン -->
+        <g id="manual-pump-btn" class="manual-pump-btn" transform="translate(120, 140)" onclick="toggleManualPump()">
+          <rect id="manual-pump-bg" x="0" y="0" width="104" height="26" rx="6" fill="#065f46" stroke="#34d399" stroke-width="1.5"/>
+          <circle id="manual-pump-led" cx="13" cy="13" r="4.5" fill="#34d399"/>
+          <text id="manual-pump-txt" x="59" y="16.5" fill="#fff" font-size="9.2" font-weight="bold" text-anchor="middle">ポンプ: 運転中</text>
+        </g>
+
+        <!-- Aチャンバ -->
+        <g id="console-achamber-group" transform="translate(236, 180)">
+          <rect x="8" y="8" width="32" height="72" rx="9" fill="#fee2e2" stroke="#e63946" stroke-width="2"/>
+          <rect id="achamber-liquid" x="10" y="30" width="28" height="48" rx="4" fill="#dc2626" opacity="0.88"/>
+          <text id="lbl-part-ac" x="24" y="48" fill="#ffffff" font-size="8" font-weight="bold" text-anchor="middle">Aチャンバ</text>
+          <circle class="port-visual" data-port="achamber_in" cx="5" cy="24" r="6.5" fill="#e63946" stroke="#fff" stroke-width="2"/>
+          <circle class="port-visual" data-port="achamber_out" cx="24" cy="83" r="6.5" fill="#e63946" stroke="#fff" stroke-width="2"/>
+        </g>
+
+        <!-- Vチャンバ -->
+        <g id="console-vchamber-group" transform="translate(316, 180)">
+          <rect x="8" y="8" width="32" height="72" rx="9" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+          <rect id="vchamber-liquid" x="10" y="30" width="28" height="48" rx="4" fill="#ef4444" opacity="0.88"/>
+          <text id="lbl-part-vc" x="24" y="48" fill="#ffffff" font-size="8" font-weight="bold" text-anchor="middle">Vチャンバ</text>
+          <circle class="port-visual" data-port="vchamber_press" cx="20" cy="5" r="6.5" fill="#60a5fa" stroke="#fff" stroke-width="2"/>
+          <circle class="port-visual" data-port="vchamber_in" cx="43" cy="22" r="6.5" fill="#2563eb" stroke="#fff" stroke-width="2"/>
+          <circle class="port-visual" data-port="vchamber_out" cx="24" cy="83" r="6.5" fill="#2563eb" stroke="#fff" stroke-width="2"/>
+        </g>
+
+        <!-- 静脈圧ポート -->
+        <g>
+          <circle cx="339" cy="128" r="10" fill="#334155" stroke="#60a5fa" stroke-width="2"/>
+          <circle class="port-visual" data-port="console_vpress" cx="339" cy="128" r="6.5" fill="#60a5fa"/>
+          <text id="lbl-vpress-port" x="339" y="106" fill="#1e293b" font-size="9" font-weight="bold" text-anchor="middle">静脈圧ポート</text>
+        </g>
+
+        <!-- ダイアライザ（正位 赤上） -->
+        <g id="console-dialyzer-group" transform="translate(652, 134)">
+          <rect x="16" y="14" width="38" height="68" rx="6" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+          <rect id="dialyzer-liquid" x="18" y="16" width="34" height="64" rx="4" fill="#ef4444" opacity="0.65"/>
+          <line x1="25" y1="18" x2="25" y2="78" stroke="#cbd5e1" stroke-width="1.5"/>
+          <line x1="31" y1="18" x2="31" y2="78" stroke="#cbd5e1" stroke-width="1.5"/>
+          <line x1="39" y1="18" x2="39" y2="78" stroke="#cbd5e1" stroke-width="1.5"/>
+          <line x1="45" y1="18" x2="45" y2="78" stroke="#cbd5e1" stroke-width="1.5"/>
+          <rect x="14" y="6" width="42" height="10" rx="3" fill="#e63946"/>
+          <rect x="14" y="80" width="42" height="10" rx="3" fill="#2563eb"/>
+          <text id="dia-txt-a" x="35" y="34" fill="#ffffff" font-size="8.5" font-weight="bold" text-anchor="middle">A側(赤)</text>
+          <text id="dia-txt-v" x="35" y="70" fill="#ffffff" font-size="8.5" font-weight="bold" text-anchor="middle">V側(青)</text>
+          <circle class="port-visual" data-port="dia_arterial" cx="35" cy="3" r="7" fill="#e63946" stroke="#fff" stroke-width="2"/>
+          <circle class="port-visual" data-port="dia_venous" cx="35" cy="93" r="7" fill="#2563eb" stroke="#fff" stroke-width="2"/>
+          <circle class="port-visual" data-port="dia_fluid_a_side" cx="12" cy="24" r="7" fill="#ef4444" stroke="#fff" stroke-width="2"/>
+          <circle class="port-visual" data-port="dia_fluid_v_side" cx="12" cy="72" r="7" fill="#3b82f6" stroke="#fff" stroke-width="2"/>
+        </g>
+
+        <!-- 透析液カプラー -->
+        <g>
+          <rect x="541" y="325" width="56" height="24" rx="4" fill="#2563eb"/>
+          <text id="lbl-din" x="569" y="341" fill="#fff" font-size="9" font-weight="bold" text-anchor="middle">透析液 IN</text>
+          <circle class="port-visual" data-port="dialysate_in" cx="602" cy="337" r="8" fill="#3b82f6" stroke="#fff" stroke-width="2"/>
+        </g>
+        <g>
+          <rect x="541" y="265" width="56" height="24" rx="4" fill="#e63946"/>
+          <text id="lbl-dout" x="569" y="281" fill="#fff" font-size="9" font-weight="bold" text-anchor="middle">透析液 OUT</text>
+          <circle class="port-visual" data-port="dialysate_out" cx="602" cy="277" r="8" fill="#ef4444" stroke="#fff" stroke-width="2"/>
+        </g>
+
+        <!-- クランプ操作パネル（補液・A側脱血・Aチャン出口・V側返血・透析液） -->
+        <g id="clamp-panel" transform="translate(86, 332)">
+          <rect x="0" y="0" width="334" height="66" rx="8" fill="#0f172a" stroke="#475569" stroke-width="1.5"/>
+          <text id="lbl-clamp-panel" x="167" y="14" fill="#fbbf24" font-size="9.2" font-weight="bold" text-anchor="middle">クランプ・鉗子開閉操作 (タップ切替)</text>
+
+          <g class="clamp-btn" transform="translate(6, 22)" onclick="toggleClamp('fluid')">
+            <rect id="clamp-fluid-bg" x="0" y="0" width="60" height="36" rx="5" fill="#991b1b" stroke="#f87171"/>
+            <text id="lbl-c-fluid" x="30" y="13" fill="#cbd5e1" font-size="6.8" text-anchor="middle">補液/生食</text>
+            <text id="clamp-fluid-txt" x="30" y="28" fill="#fff" font-size="9.5" font-weight="bold" text-anchor="middle">閉</text>
+          </g>
+
+          <g class="clamp-btn" transform="translate(71, 22)" onclick="toggleClamp('a')">
+            <rect id="clamp-a-bg" x="0" y="0" width="60" height="36" rx="5" fill="#065f46" stroke="#34d399"/>
+            <text id="lbl-c-a" x="30" y="13" fill="#cbd5e1" font-size="6.8" text-anchor="middle">A側(脱血)</text>
+            <text id="clamp-a-txt" x="30" y="28" fill="#fff" font-size="9.5" font-weight="bold" text-anchor="middle">開</text>
+          </g>
+
+          <g class="clamp-btn" transform="translate(136, 22)" onclick="toggleClamp('aout')">
+            <rect id="clamp-aout-bg" x="0" y="0" width="62" height="36" rx="5" fill="#065f46" stroke="#34d399"/>
+            <text id="lbl-c-aout" x="31" y="13" fill="#fde047" font-size="6.8" text-anchor="middle">Aチャン出口</text>
+            <text id="clamp-aout-txt" x="31" y="28" fill="#fff" font-size="9.5" font-weight="bold" text-anchor="middle">開</text>
+          </g>
+
+          <g class="clamp-btn" transform="translate(203, 22)" onclick="toggleClamp('v')">
+            <rect id="clamp-v-bg" x="0" y="0" width="60" height="36" rx="5" fill="#065f46" stroke="#34d399"/>
+            <text id="lbl-c-v" x="30" y="13" fill="#cbd5e1" font-size="6.8" text-anchor="middle">V側(返血)</text>
+            <text id="clamp-v-txt" x="30" y="28" fill="#fff" font-size="9.5" font-weight="bold" text-anchor="middle">開</text>
+          </g>
+
+          <g class="clamp-btn" transform="translate(268, 22)" onclick="toggleClamp('dial')">
+            <rect id="clamp-dial-bg" x="0" y="0" width="60" height="36" rx="5" fill="#065f46" stroke="#34d399"/>
+            <text id="lbl-c-dial" x="30" y="13" fill="#93c5fd" font-size="6.8" text-anchor="middle">透析液ライン</text>
+            <text id="clamp-dial-txt" x="30" y="28" fill="#fff" font-size="9.5" font-weight="bold" text-anchor="middle">開</text>
+          </g>
+        </g>
+
+        <g id="guide-layer" pointer-events="none"></g>
+      </g>
+    </g>
+
+    <!-- ========================================== -->
+    <!-- 右側：返血＆感染管理モニタパネル            -->
+    <!-- ========================================== -->
+    <g id="monitor-panel" transform="translate(890, 20)">
+      <rect id="monitor-bg" x="0" y="0" width="175" height="423" rx="12" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+      <text id="lbl-mon-title" x="87" y="26" fill="#38bdf8" font-size="11.5" font-weight="bold" text-anchor="middle">返血・終了モニタ</text>
+      <line x1="12" y1="36" x2="163" y2="36" stroke="#334155"/>
+      <g transform="translate(16, 48)">
+        <text id="lbl-mon-1" x="0" y="12" fill="#cbd5e1" font-size="9.5" font-weight="bold">1. A側(動脈側) 生食置換</text>
+        <rect x="0" y="17" width="143" height="12" rx="4" fill="#0f172a" stroke="#475569"/>
+        <rect id="fill-bar-1" x="2" y="19" width="0" height="8" rx="3" fill="#00b4d8"/>
+
+        <text id="lbl-mon-2" x="0" y="45" fill="#cbd5e1" font-size="9.5" font-weight="bold">2. ダイアライザ・V側 置換</text>
+        <rect x="0" y="50" width="143" height="12" rx="4" fill="#0f172a" stroke="#475569"/>
+        <rect id="fill-bar-2" x="2" y="52" width="0" height="8" rx="3" fill="#00b4d8"/>
+
+        <text id="lbl-mon-3" x="0" y="78" fill="#cbd5e1" font-size="9.5" font-weight="bold">3. 抜針・止血(スリル確認)</text>
+        <rect x="0" y="83" width="143" height="12" rx="4" fill="#0f172a" stroke="#475569"/>
+        <rect id="fill-bar-3" x="2" y="85" width="0" height="8" rx="3" fill="#10b981"/>
+
+        <text id="lbl-mon-4" x="0" y="111" fill="#cbd5e1" font-size="9.5" font-weight="bold">4. 針・回路 密閉廃棄</text>
+        <rect x="0" y="116" width="143" height="12" rx="4" fill="#0f172a" stroke="#475569"/>
+        <rect id="fill-bar-4" x="2" y="118" width="0" height="8" rx="3" fill="#10b981"/>
+
+        <text id="lbl-mon-5" x="0" y="144" fill="#cbd5e1" font-size="9.5" font-weight="bold">5. 手袋廃棄・手指衛生</text>
+        <rect x="0" y="149" width="143" height="12" rx="4" fill="#0f172a" stroke="#475569"/>
+        <rect id="fill-bar-5" x="2" y="151" width="0" height="8" rx="3" fill="#38bdf8"/>
+      </g>
+
+      <g id="monitor-notes" transform="translate(12, 222)">
+        <rect x="0" y="0" width="151" height="190" rx="8" fill="#0f172a" stroke="#334155"/>
+        <text id="note-t1" x="7" y="13" fill="#fbbf24" font-size="7.4" font-weight="bold">📌 日本透析医会 感染予防GL(六訂版)</text>
+        <text id="note-t2" x="7" y="23" fill="#fbbf24" font-size="7.4" font-weight="bold">・日本透析医学会 指導マニュアル[第6版]</text>
+        <text id="note-1" x="7" y="36" fill="#38bdf8" font-size="7.4">① 事前に手指衛生・PPE(手袋等)着用</text>
+        <text id="note-2" x="7" y="48" fill="#38bdf8" font-size="7.4">② 生食置換返血（空気誤入・残血監視）</text>
+        <text id="note-3" x="7" y="60" fill="#38bdf8" font-size="7.4">③ 返血中も患者一般状態・穿刺部観察</text>
+        <text id="note-4" x="7" y="72" fill="#34d399" font-size="7.4">④ パネル操作後に抜針・汚染手袋注意</text>
+        <text id="note-5" x="7" y="84" fill="#34d399" font-size="7.4">⑤ スリル確認圧迫→段階減圧→止血確認</text>
+        <text id="note-6" x="7" y="96" fill="#fca5a5" font-size="7.4">⑥ 針はリキャップせず耐貫通性容器へ</text>
+        <text id="note-7" x="7" y="108" fill="#fca5a5" font-size="7.4">⑦ 回路・透析器は密閉し感染性廃棄物へ</text>
+        <text id="note-8" x="7" y="120" fill="#fde047" font-size="7.4">⑧ 手袋を直ちに外し廃棄→手指衛生</text>
+        <text x="7" y="180" fill="#64748b" font-size="7.2" font-weight="bold">BY KARIAGEPOMPADOUR</text>
+      </g>
+    </g>
+
+    <!-- ========================================== -->
+    <!-- 下部パネル：抜針・止血・感染廃棄アクションバー  -->
+    <!-- ========================================== -->
+    <g id="tray-panel">
+      <rect id="tray-bg" x="175" y="456" width="890" height="132" rx="12" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+      <text id="tray-label" x="191" y="476" fill="#fbbf24" font-size="10" font-weight="bold">抜針・止血・感染対策アクション（日本透析医会 感染予防GL六訂版・日本透析医学会 専門研修指導マニュアル[第6版]準拠）</text>
+
+      <!-- アクションボタン群（5つ：抜針・止血確認・針廃棄・回路密閉廃棄・手袋脱衣＆手指衛生） -->
+      <g id="act-btn-1" class="term-action-btn" transform="translate(191, 488)" onclick="performTerminationAction('decannulate')">
+        <rect id="act-bg-1" x="0" y="0" width="162" height="82" rx="8" fill="#0f172a" stroke="#475569" stroke-width="1.5"/>
+        <text id="act-t-1" x="81" y="24" fill="#38bdf8" font-size="10.5" font-weight="bold" text-anchor="middle">① 動・静脈 抜針</text>
+        <text id="act-s-1" x="81" y="42" fill="#cbd5e1" font-size="8.2" text-anchor="middle">返血終了・クランプ確認後</text>
+        <text id="act-st-1" x="81" y="64" fill="#94a3b8" font-size="9" font-weight="bold" text-anchor="middle">待機中</text>
+      </g>
+
+      <g id="act-btn-2" class="term-action-btn" transform="translate(362, 488)" onclick="performTerminationAction('needle_waste')">
+        <rect id="act-bg-2" x="0" y="0" width="166" height="82" rx="8" fill="#0f172a" stroke="#475569" stroke-width="1.5"/>
+        <text id="act-t-2" x="83" y="24" fill="#fca5a5" font-size="10.5" font-weight="bold" text-anchor="middle">② 圧迫止血・スリル確認</text>
+        <text id="act-s-2" x="83" y="42" fill="#cbd5e1" font-size="8.2" text-anchor="middle">スリル維持圧迫→減圧→止血確認</text>
+        <text id="act-st-2" x="83" y="64" fill="#94a3b8" font-size="9" font-weight="bold" text-anchor="middle">待機中</text>
+      </g>
+
+      <g id="act-btn-3" class="term-action-btn" transform="translate(537, 488)" onclick="performTerminationAction('hemostasis')">
+        <rect id="act-bg-3" x="0" y="0" width="166" height="82" rx="8" fill="#0f172a" stroke="#475569" stroke-width="1.5"/>
+        <text id="act-t-3" x="83" y="24" fill="#38bdf8" font-size="10.5" font-weight="bold" text-anchor="middle">③ 穿刺針を耐貫通性容器へ</text>
+        <text id="act-s-3" x="83" y="42" fill="#cbd5e1" font-size="8.2" text-anchor="middle">リキャップ禁止・感染性廃棄物</text>
+        <text id="act-st-3" x="83" y="64" fill="#94a3b8" font-size="9" font-weight="bold" text-anchor="middle">待機中</text>
+      </g>
+
+      <g id="act-btn-4" class="term-action-btn" transform="translate(712, 488)" onclick="performTerminationAction('circuit_waste')">
+        <rect id="act-bg-4" x="0" y="0" width="166" height="82" rx="8" fill="#0f172a" stroke="#475569" stroke-width="1.5"/>
+        <text id="act-t-4" x="83" y="24" fill="#fca5a5" font-size="10.5" font-weight="bold" text-anchor="middle">④ 回路・透析器を密閉廃棄</text>
+        <text id="act-s-4" x="83" y="42" fill="#cbd5e1" font-size="8.2" text-anchor="middle">残液漏出防止・感染性廃棄物</text>
+        <text id="act-st-4" x="83" y="64" fill="#94a3b8" font-size="9" font-weight="bold" text-anchor="middle">待機中</text>
+      </g>
+
+      <g id="act-btn-5" class="term-action-btn" transform="translate(887, 488)" onclick="performTerminationAction('hand_hygiene')">
+        <rect id="act-bg-5" x="0" y="0" width="166" height="82" rx="8" fill="#0f172a" stroke="#475569" stroke-width="1.5"/>
+        <text id="act-t-5" x="83" y="24" fill="#fde047" font-size="10.5" font-weight="bold" text-anchor="middle">⑤ 手袋廃棄・手指衛生</text>
+        <text id="act-s-5" x="83" y="42" fill="#cbd5e1" font-size="8.2" text-anchor="middle">手袋を直ちに外し廃棄→手指消毒</text>
+        <text id="act-st-5" x="83" y="64" fill="#94a3b8" font-size="9" font-weight="bold" text-anchor="middle">待機中</text>
+      </g>
+    </g>
+
+    <g id="tubes-layer"></g>
+    <g id="line-overlays-layer"></g>
+    <!-- レクチャー用の点滅丸リング描画レイヤー -->
+    <g id="lecture-layer" pointer-events="none"></g>
+  </svg>
+</div>
+
+<!-- モーダル -->
+<div id="result-modal" class="modal-overlay">
+  <div id="modal-box" class="modal-box">
+    <h2 id="modal-title" class="modal-title">判定結果</h2>
+    <div id="modal-body" class="modal-body"></div>
+    <button id="modal-close-btn" class="modal-close" onclick="closeModal()">閉じる</button>
+  </div>
+</div>
+
+<script>
+  const svg = document.getElementById('game-svg');
+  const tubesLayer = document.getElementById('tubes-layer');
+  const lineOverlaysLayer = document.getElementById('line-overlays-layer');
+  const guideLayer = document.getElementById('guide-layer');
+  const lectureLayer = document.getElementById('lecture-layer');
+
+  let currentLang = 'ja';          // 'ja' | 'en'
+  let returnMode = 'manual';       // 'manual' (生食置換返血) | 'auto' (自動返血)
+  let fluidSource = 'saline';      // 'saline' | 'online'
+  let showGuide = true;
+  let lectureActive = false;       // レクチャー（次の一手を丸で点滅案内）
+  let isAnimating = false;
+  let isPortraitMobile = false;
+
+  // 返血・終了進行状態
+  let manualPumpRunning = true;    // 透析終了直前は血液ポンプ運転中
+  let rinsebackStarted = false;
+  let rinsebackComplete = false;
+  let rinseProgress = 0;           // 0〜100%（0〜50%: A側置換、50〜100%: 透析器〜V側置換）
+  let decannulated = false;
+  let hemostasisDone = false;
+  let needleDisposed = false;
+  let circuitDisposed = false;
+  let handHygieneDone = false;
+  let terminationComplete = false;
+
+  // クランプ状態（true = 開, false = 閉）
+  const clamps = { fluid: false, a: true, aout: true, v: true, dial: true };
+
+  const t = (ja, en) => currentLang === 'ja' ? ja : en;
+
+  // スペースキーで血液ポンプの運転/停止をトグル
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && !e.repeat && document.getElementById('result-modal').style.display !== 'flex') {
+      e.preventDefault();
+      toggleManualPump();
+    }
+  });
+
+  function setLang(lang) {
+    currentLang = lang;
+    document.getElementById('lang-ja').classList.toggle('lang-active', lang === 'ja');
+    document.getElementById('lang-en').classList.toggle('lang-active', lang === 'en');
+    document.documentElement.lang = lang;
+    applyStaticTranslations();
+    updateClampUI();
+    updateActionPanelUI();
+    updateFluidVisuals();
+    renderTubes();
+    updateUI();
+  }
+
+  function setReturnMode(mode) {
+    if (isAnimating) return;
+    returnMode = mode;
+    document.getElementById('rb-manual').classList.toggle('manual-active', mode === 'manual');
+    document.getElementById('rb-auto').classList.toggle('active', mode === 'auto');
+    resetGame();
+  }
+
+  function setFluidSource(src) {
+    if (isAnimating) return;
+    fluidSource = src;
+    document.getElementById('fluid-saline').classList.toggle('active', src === 'saline');
+    document.getElementById('fluid-online').classList.toggle('active', src === 'online');
+    document.getElementById('saline-hanger-group').setAttribute('visibility', src === 'saline' ? 'visible' : 'hidden');
+    document.getElementById('online-sub-port-group').setAttribute('visibility', src === 'online' ? 'visible' : 'hidden');
+    resetGame();
+  }
+
+  function toggleGuide() {
+    showGuide = !showGuide;
+    const btn = document.getElementById('btn-guide');
+    btn.textContent = showGuide ? t('ガイド: ON', 'Guide: ON') : t('ガイド: OFF', 'Guide: OFF');
+    btn.classList.toggle('active', showGuide);
+    updateUI();
+  }
+
+  function toggleLecture() {
+    lectureActive = !lectureActive;
+    const btn = document.getElementById('btn-lecture');
+    btn.classList.toggle('active', lectureActive);
+    playTone(lectureActive ? 740 : 420, 'sine', 0.08);
+    updateUI();
+  }
+
+  function playTone(freq, type = 'sine', duration = 0.08) {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!window._hdAudioCtx) window._hdAudioCtx = new AudioCtx();
+      const ctx = window._hdAudioCtx;
+      if (ctx.state === 'suspended') ctx.resume();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      gain.gain.setValueAtTime(0.11, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + duration);
+    } catch (_) {}
+  }
+
+  function getSVGPoint(clientX, clientY) {
+    const pt = svg.createSVGPoint();
+    pt.x = clientX; pt.y = clientY;
+    return pt.matrixTransform(svg.getScreenCTM().inverse());
+  }
+
+  function getPortCenter(portName) {
+    const portEl = svg.querySelector(`.port-visual[data-port="${portName}"]`);
+    if (!portEl) return null;
+    const rect = portEl.getBoundingClientRect();
+    return getSVGPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+  }
+
+  // 任意のSVG要素の中心座標と半径（SVG座標系）を取得して丸で囲む
+  function getSvgElementCircle(el, pad = 12) {
+    if (!el) return null;
+    const rect = el.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) return null;
+    const p1 = getSVGPoint(rect.left, rect.top);
+    const p2 = getSVGPoint(rect.right, rect.bottom);
+    const cx = (p1.x + p2.x) / 2;
+    const cy = (p1.y + p2.y) / 2;
+    const r = Math.max(Math.abs(p2.x - p1.x), Math.abs(p2.y - p1.y)) / 2 + pad;
+    return { cx, cy, r };
+  }
+
+  // 現在の状態から「次にどこをクリックすればよいか」を1つ判定
+  function getNextLectureStep() {
+    if (!rinsebackComplete) {
+      if (returnMode === 'auto') {
+        if (!clamps.fluid) {
+          return {
+            svgEl: document.getElementById('clamp-fluid-bg'),
+            pad: 12,
+            msg: t('💡 レクチャー: まず「補液/生食」クランプをタップして「開」にしてください',
+                   '💡 Lecture: Tap the "Saline/Sub" clamp first to set it OPEN.')
+          };
+        }
+        if (!clamps.v) {
+          return {
+            svgEl: document.getElementById('clamp-v-bg'),
+            pad: 12,
+            msg: t('💡 レクチャー: 返血できるよう「V側(返血)」クランプをタップして「開」にしてください',
+                   '💡 Lecture: Tap the "Venous" clamp to set it OPEN for blood return.')
+          };
+        }
+        if (!rinsebackStarted) {
+          return {
+            domEl: document.getElementById('btn-main-action'),
+            msg: t('💡 レクチャー: 準備完了です！右上の「▶ 自動返血スタート」ボタンを押してください',
+                   '💡 Lecture: Ready! Click "▶ Start Auto Rinseback" at top right.')
+          };
+        }
+        if (!manualPumpRunning) {
+          return {
+            svgEl: document.getElementById('manual-pump-bg'), pad: 14,
+            msg: t('💡 レクチャー: 自動返血が止まっています。「ポンプ: 停止中」をタップして「運転中」に戻してください',
+                   '💡 Lecture: Auto rinseback is paused. Tap "Pump: STOPPED" to RUN it again.')
+          };
+        }
+        if (!clamps.aout) {
+          return {
+            svgEl: document.getElementById('clamp-aout-bg'), pad: 12,
+            msg: t('💡 レクチャー: 返血の流れを通すため「Aチャン出口」鉗子を「開」にしてください',
+                   '💡 Lecture: OPEN the "A-Outlet" forceps so the return flow can pass.')
+          };
+        }
+        return {
+          svgEl: document.getElementById('lcd-rb-disp'),
+          pad: 22,
+          msg: t('💡 レクチャー: 自動返血進行中です。患者さんの状態・穿刺部・空気混入がないか観察してください',
+                 '💡 Lecture: Auto rinseback in progress. Observe patient condition, puncture sites, and air safety.')
+        };
+      } else {
+        // 手動生食置換返血：A側置換の前にまずポンプを止める
+        if (rinseProgress < 50 && manualPumpRunning) {
+          return {
+            svgEl: document.getElementById('manual-pump-bg'), pad: 14,
+            msg: t('💡 レクチャー(1/4): 返血を始める前に「ポンプ: 運転中」をタップして「停止中」にしてください',
+                   '💡 Lecture (1/4): Tap "Pump: RUNNING" to STOP the pump before starting rinseback.')
+          };
+        }
+        if (!clamps.fluid) {
+          return {
+            svgEl: document.getElementById('clamp-fluid-bg'),
+            pad: 12,
+            msg: t('💡 レクチャー(1/4): 「補液/生食」クランプをタップして「開」にしてください',
+                   '💡 Lecture (1/4): Tap "Saline/Sub" clamp to OPEN.')
+          };
+        }
+        if (rinseProgress < 50) {
+          if (manualPumpRunning) {
+            return {
+              svgEl: document.getElementById('manual-pump-bg'),
+              pad: 14,
+              msg: t('💡 レクチャー(2/4): A側(動脈側)へ生食置換するため「ポンプ: 運転中」をタップして「停止中」にしてください',
+                     '💡 Lecture (2/4): Tap "Pump: RUNNING" to STOP the pump before A-side displacement.')
+            };
+          }
+          if (!clamps.a) {
+            return {
+              svgEl: document.getElementById('clamp-a-bg'),
+              pad: 12,
+              msg: t('💡 レクチャー(2/4): A側へ生食を送るため「A側(脱血)」クランプを「開」にしてください',
+                     '💡 Lecture (2/4): Tap "Arterial" clamp to OPEN for A-side displacement.')
+            };
+          }
+          return {
+            svgEl: document.getElementById('achamber-liquid'),
+            pad: 22,
+            msg: t('💡 レクチャー: A側(動脈側)の生食置換中です（50%で完了）。止まったローラーポンプは回路をしごいて閉じているので、生食はポンプより先へは流れず、A側（患者側）へ流れます。患者状態・穿刺部を観察してください',
+                   '💡 Lecture: Arterial-side displacement in progress (completes at 50%). A stopped roller pump occludes the tubing, so saline cannot pass the pump and flows toward the patient (A-side). Observe the patient & site.')
+          };
+        } else {
+          // 50〜100%: V側置換
+          if (clamps.a) {
+            return {
+              svgEl: document.getElementById('clamp-a-bg'),
+              pad: 12,
+              msg: t('💡 レクチャー(3/4): A側置換完了！次はV側へ送るため「A側(脱血)」クランプを「閉」にしてください',
+                     '💡 Lecture (3/4): A-side done! Tap "Arterial" clamp to SHUT before venous displacement.')
+            };
+          }
+          if (!clamps.aout) {
+            return {
+              svgEl: document.getElementById('clamp-aout-bg'),
+              pad: 12,
+              msg: t('💡 レクチャー(3/4): ダイアライザ〜V側へ送液できるよう「Aチャン出口」鉗子を「開」にしてください',
+                     '💡 Lecture (3/4): Tap "A-Outlet" forceps to OPEN.')
+            };
+          }
+          if (!clamps.v) {
+            return {
+              svgEl: document.getElementById('clamp-v-bg'),
+              pad: 12,
+              msg: t('💡 レクチャー(3/4): 患者さんへ返血できるよう「V側(返血)」クランプを「開」にしてください',
+                     '💡 Lecture (3/4): Tap "Venous" clamp to OPEN.')
+            };
+          }
+          if (!manualPumpRunning) {
+            return {
+              svgEl: document.getElementById('manual-pump-bg'),
+              pad: 14,
+              msg: t('💡 レクチャー(4/4): 「ポンプ: 停止中」をタップして「運転中」にし、ダイアライザ〜V側の血液を生食で押し出します',
+                     '💡 Lecture (4/4): Tap "Pump: STOPPED" to RUN the pump and displace blood through the dialyzer & V-line.')
+            };
+          }
+          return {
+            svgEl: document.getElementById('vchamber-liquid'),
+            pad: 22,
+            msg: t('💡 レクチャー: ダイアライザ・V側の生食置換返血中です（100%で完了）。残血と空気混入を監視してください',
+                   '💡 Lecture: Dialyzer & venous rinseback in progress (100% target). Monitor residual blood and air.')
+          };
+        }
+      }
+    }
+
+    // 返血完了後（100%）〜抜針前の安全確認
+    if (!decannulated) {
+      if (manualPumpRunning) {
+        return {
+          svgEl: document.getElementById('manual-pump-bg'),
+          pad: 14,
+          msg: t('💡 レクチャー: 抜針前に必ず「ポンプ: 運転中」をタップして「停止中」にしてください',
+                 '💡 Lecture: Stop the Blood Pump before decannulation.')
+        };
+      }
+      if (clamps.a) {
+        return {
+          svgEl: document.getElementById('clamp-a-bg'),
+          pad: 12,
+          msg: t('💡 レクチャー: 出血・空気誤入防止のため、抜針前に「A側(脱血)」クランプを「閉」にしてください',
+                 '💡 Lecture: Tap "Arterial" clamp to SHUT before removing needles.')
+        };
+      }
+      if (clamps.v) {
+        return {
+          svgEl: document.getElementById('clamp-v-bg'),
+          pad: 12,
+          msg: t('💡 レクチャー: 抜針前に「V側(返血)」クランプも「閉」にしてください',
+                 '💡 Lecture: Tap "Venous" clamp to SHUT before removing needles.')
+        };
+      }
+      return {
+        svgEl: document.getElementById('act-bg-1'),
+        pad: 12,
+        msg: t('💡 レクチャー: 装置側の操作とクランプ閉鎖が終わりました。下部パネルの「① 動・静脈 抜針」をクリックしてください',
+               '💡 Lecture: Panel ops and clamps verified. Click "① Remove A/V Needles" in the bottom panel.')
+      };
+    }
+
+    if (!needleDisposed) {
+      return {
+        svgEl: document.getElementById('act-bg-2'),
+        pad: 12,
+        msg: t('💡 レクチャー: 抜いた針は置かずに、下部パネルの「② 針を直ちに耐貫通性容器へ」をクリックしてください（リキャップ禁止）',
+               '💡 Lecture: Do not set the needles down — click "② Sharps Container Now" (no recapping).')
+      };
+    }
+    if (!hemostasisDone) {
+      return {
+        svgEl: document.getElementById('act-bg-3'),
+        pad: 12,
+        msg: t('💡 レクチャー: 下部パネルの「③ 圧迫止血・スリル確認」をクリックして止血手順を確認してください',
+               '💡 Lecture: Click "③ Hemostasis & Thrill" in the bottom panel.')
+      };
+    }
+    if (!circuitDisposed) {
+      return {
+        svgEl: document.getElementById('act-bg-4'),
+        pad: 12,
+        msg: t('💡 レクチャー: 下部パネルの「④ 回路・透析器を密閉廃棄」をクリックして閉鎖回路のまま廃棄してください',
+               '💡 Lecture: Click "④ Seal & Dispose Circuit" to discard as closed infectious waste.')
+      };
+    }
+    if (!handHygieneDone) {
+      return {
+        svgEl: document.getElementById('act-bg-5'),
+        pad: 12,
+        msg: t('💡 レクチャー: 汚染物廃棄後に下部パネルの「⑤ 手袋廃棄・手指衛生」をクリックしてください',
+               '💡 Lecture: Click "⑤ Gloves & Hand Hygiene" after discarding contaminated items.')
+      };
+    }
+    if (!terminationComplete) {
+      return {
+        domEl: document.getElementById('btn-main-action'),
+        msg: t('💡 レクチャー: 全ステップ完了です！右上の「✔ 終了・感染対策 完了確認」を押してください',
+               '💡 Lecture: All steps done! Click "✔ Verify Termination" at top right.')
+      };
+    }
+    return {
+      domEl: document.getElementById('btn-reset'),
+      msg: t('💡 レクチャー: すべて完了しました！もう一度練習する場合は「リセット」を押してください',
+             '💡 Lecture: Completed! Click "Reset" to practice again.')
+    };
+  }
+
+  function renderLectureHighlight() {
+    lectureLayer.innerHTML = '';
+    document.querySelectorAll('.dom-lecture-blink').forEach(el => el.classList.remove('dom-lecture-blink'));
+
+    if (!lectureActive) return;
+    const hint = getNextLectureStep();
+    if (!hint) return;
+
+    if (hint.svgEl) {
+      const rect = hint.svgEl.getBoundingClientRect();
+      if (rect.width > rect.height * 1.8) {
+        const p1 = getSVGPoint(rect.left, rect.top), p2 = getSVGPoint(rect.right, rect.bottom);
+        const pad = 6;
+        const box = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        box.setAttribute('x', p1.x - pad); box.setAttribute('y', p1.y - pad);
+        box.setAttribute('width', (p2.x - p1.x) + pad * 2); box.setAttribute('height', (p2.y - p1.y) + pad * 2);
+        box.setAttribute('rx', 10);
+        box.setAttribute('fill', 'rgba(251, 191, 36, 0.10)');
+        box.setAttribute('stroke', '#fbbf24');
+        box.setAttribute('stroke-width', '4');
+        box.setAttribute('class', 'lecture-ring');
+        lectureLayer.appendChild(box);
+        if (hint.domEl) hint.domEl.classList.add('dom-lecture-blink');
+        return;
+      }
+      const c = getSvgElementCircle(hint.svgEl, hint.pad || 12);
+      if (c) {
+        const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        ring.setAttribute('cx', c.cx);
+        ring.setAttribute('cy', c.cy);
+        ring.setAttribute('r', c.r);
+        ring.setAttribute('fill', 'rgba(251, 191, 36, 0.12)');
+        ring.setAttribute('stroke', '#fbbf24');
+        ring.setAttribute('stroke-width', '4');
+        ring.setAttribute('class', 'lecture-ring');
+        lectureLayer.appendChild(ring);
+      }
+    }
+    if (hint.domEl) {
+      hint.domEl.classList.add('dom-lecture-blink');
+    }
+  }
+
+  function toggleManualPump() {
+    if (isAnimating || rinsebackComplete) return;
+    manualPumpRunning = !manualPumpRunning;
+    playTone(manualPumpRunning ? 680 : 400, 'sine', 0.08);
+    updateFluidVisuals();
+    renderTubes();
+    updateUI();
+  }
+
+  function toggleClamp(key) {
+    if (isAnimating || decannulated) return;
+    clamps[key] = !clamps[key];
+    playTone(clamps[key] ? 680 : 420, 'triangle', 0.07);
+    updateClampUI();
+    renderTubes();
+    updateUI();
+  }
+
+  function updateClampUI() {
+    const openWord = t('開', 'OPEN');
+    const closeWord = t('閉', 'SHUT');
+    const map = [
+      ['fluid', 'clamp-fluid-bg', 'clamp-fluid-txt'],
+      ['a', 'clamp-a-bg', 'clamp-a-txt'],
+      ['aout', 'clamp-aout-bg', 'clamp-aout-txt'],
+      ['v', 'clamp-v-bg', 'clamp-v-txt'],
+      ['dial', 'clamp-dial-bg', 'clamp-dial-txt']
+    ];
+    map.forEach(([k, bgId, txtId]) => {
+      const isOpen = clamps[k];
+      const bg = document.getElementById(bgId);
+      bg.setAttribute('fill', isOpen ? '#065f46' : '#991b1b');
+      bg.setAttribute('stroke', isOpen ? '#34d399' : '#f87171');
+      document.getElementById(txtId).textContent = isOpen ? openWord : closeWord;
+    });
+  }
+
+  // 返血置換の進行ループ（140msごと）
+  setInterval(() => {
+    if (isAnimating || rinsebackComplete || decannulated) return;
+    if (!clamps.fluid) return;
+
+    let stepped = false;
+    if (returnMode === 'auto') {
+      if (rinsebackStarted && rinseProgress < 100 && manualPumpRunning && clamps.v && clamps.aout) {
+        rinseProgress = Math.min(100, rinseProgress + 6);
+        stepped = true;
+      }
+    } else {
+      if (rinseProgress < 50) {
+        if (clamps.a && !manualPumpRunning) {  // 停止中のローラーポンプが回路を閉じるので、A出口鉗子は不要
+          rinsebackStarted = true;
+          rinseProgress = Math.min(50, rinseProgress + 5);
+          stepped = true;
+        }
+      } else if (rinseProgress < 100) {
+        if (!clamps.a && clamps.aout && clamps.v && manualPumpRunning) {
+          rinseProgress = Math.min(100, rinseProgress + 5);
+          stepped = true;
+        }
+      }
+    }
+
+    if (stepped) {
+      updateFluidVisuals();
+      renderTubes();
+      updateUI();
+      if (rinseProgress >= 100 && !rinsebackComplete) {
+        rinsebackComplete = true;
+        manualPumpRunning = false;
+        playTone(784, 'sine', 0.14);
+        updateFluidVisuals();
+        renderTubes();
+        updateUI();
+        showModal('success',
+          t('💧 生食置換返血 完了！次は抜針・止血・廃棄へ', '💧 Rinseback Complete! Next: Decannulation & Care'),
+          t(`<p>回路内の血液が${fluidSource === 'saline' ? '生理食塩液' : 'オンライン置換液'}へ置換され、空気誤入なく返血が完了しました。</p>
+             <ul>
+               <li><strong>返血中の観察：</strong> 患者さんの一般状態・穿刺部・回路内の残血や気泡に異常がないことを確認します。</li>
+               <li><strong>次の操作：</strong> 返血ラインのクランプを閉じたうえで、下部パネルの<strong>「① 動・静脈 抜針」</strong>から終了・感染対策を進めてください。</li>
+             </ul>`,
+            `<p>Blood in the circuit has been displaced with ${fluidSource === 'saline' ? 'saline' : 'online substitution fluid'} without air intrusion.</p>
+             <ul>
+               <li><strong>Monitoring:</strong> Verify patient condition, puncture sites, and absence of residual blood or air.</li>
+               <li><strong>Next Step:</strong> Close clamps, then proceed through <strong>① Decannulation</strong> in the bottom panel.</li>
+             </ul>`)
+        );
+      }
+    }
+  }, 140);
+
+  function updateFluidVisuals() {
+    const pBg = document.getElementById('manual-pump-bg');
+    const pLed = document.getElementById('manual-pump-led');
+    const pTxt = document.getElementById('manual-pump-txt');
+    pBg.setAttribute('fill', manualPumpRunning ? '#065f46' : '#1e293b');
+    pBg.setAttribute('stroke', manualPumpRunning ? '#34d399' : '#64748b');
+    pLed.setAttribute('fill', manualPumpRunning ? '#34d399' : '#64748b');
+    pTxt.textContent = manualPumpRunning ? t('ポンプ: 運転中', 'Pump: RUNNING') : t('ポンプ: 停止中', 'Pump: STOPPED');
+
+    const rotor = document.getElementById('pump-rotor');
+    if (manualPumpRunning && !decannulated) rotor.classList.add('pump-spinning');
+    else rotor.classList.remove('pump-spinning');
+
+    const bagLiq = document.getElementById('saline-bag-liquid');
+    const remRatio = 1 - rinseProgress / 400;  // 返血全体で約250mL使用
+    const bagH = Math.round(49 * remRatio);
+    bagLiq.setAttribute('y', 137 - bagH);
+    bagLiq.setAttribute('height', bagH);
+    document.getElementById('lbl-saline-vol').textContent = `${Math.round(1000 * remRatio)}mL`;
+
+    const aCleared = rinseProgress >= 50;
+    const vCleared = rinseProgress >= 95;
+    document.getElementById('achamber-liquid').setAttribute('fill', aCleared ? '#38bdf8' : '#dc2626');
+    document.getElementById('vchamber-liquid').setAttribute('fill', vCleared ? '#38bdf8' : '#ef4444');
+    document.getElementById('dialyzer-liquid').setAttribute('fill', vCleared ? '#38bdf8' : '#ef4444');
+    document.getElementById('dialyzer-liquid').setAttribute('opacity', vCleared ? '0.45' : '0.65');
+
+    const bar1W = Math.round(139 * Math.min(1, rinseProgress / 50));
+    const bar2W = Math.round(139 * Math.max(0, Math.min(1, (rinseProgress - 50) / 50)));
+    document.getElementById('fill-bar-1').setAttribute('width', bar1W);
+    document.getElementById('fill-bar-2').setAttribute('width', bar2W);
+    document.getElementById('fill-bar-3').setAttribute('width', hemostasisDone ? '139' : (decannulated ? '65' : '0'));
+    document.getElementById('fill-bar-4').setAttribute('width', (needleDisposed && circuitDisposed) ? '139' : ((needleDisposed || circuitDisposed) ? '69' : '0'));
+    document.getElementById('fill-bar-5').setAttribute('width', handHygieneDone ? '139' : '0');
+
+    const disp = document.getElementById('lcd-rb-disp');
+    if (rinseProgress >= 100) {
+      disp.textContent = t('100% (生食済)', '100% (Saline)');
+      disp.setAttribute('fill', '#38bdf8');
+    } else if (rinseProgress > 0) {
+      disp.textContent = `${rinseProgress}% (${t('置換中', 'Rinsing')})`;
+      disp.setAttribute('fill', '#fbbf24');
+    } else {
+      disp.textContent = `0% (${t('血液', 'Blood')})`;
+      disp.setAttribute('fill', '#f87171');
+    }
+
+    document.getElementById('lcd-vpress').textContent = decannulated ? '---' : (manualPumpRunning ? '+95 mmHg' : '+15 mmHg');
+  }
+
+  function renderTubes() {
+    tubesLayer.innerHTML = '';
+    lineOverlaysLayer.innerHTML = '';
+
+    const aCleared = rinseProgress >= 50;
+    const vCleared = rinseProgress >= 95;
+    const bloodActive = !rinsebackComplete && !decannulated && manualPumpRunning;
+
+    const lines = [
+      {
+        p1: getPortCenter(fluidSource === 'saline' ? 'saline_out' : 'online_sub_out'),
+        p2: getPortCenter('pump_from_a'),
+        color: clamps.fluid ? '#38bdf8' : '#00b4d8',
+        anim: clamps.fluid && rinseProgress < 100 && !decannulated ? 'flowing-saline' : '',
+        clampKey: 'fluid',
+        tPos: 0.45
+      },
+      {
+        p1: getPortCenter('shunt_a'),
+        p2: getPortCenter('pump_from_a'),
+        color: aCleared ? '#38bdf8' : '#dc2626',
+        anim: !aCleared && bloodActive ? 'flowing-blood' : (clamps.fluid && clamps.a && !manualPumpRunning && rinseProgress < 50 ? 'flowing-saline' : ''),
+        clampKey: 'a',
+        tPos: 0.22
+      },
+      {
+        p1: getPortCenter('pump_to_achamber'),
+        p2: getPortCenter('achamber_in'),
+        color: aCleared ? '#38bdf8' : '#dc2626',
+        anim: !aCleared && bloodActive ? 'flowing-blood' : '',
+        clampKey: null,
+        tPos: 0.5
+      },
+      {
+        p1: getPortCenter('achamber_out'),
+        p2: getPortCenter('dia_arterial'),
+        color: vCleared ? '#38bdf8' : '#dc2626',
+        anim: !vCleared && bloodActive ? 'flowing-blood' : (!aCleared && clamps.fluid && !clamps.a && clamps.aout && clamps.v && manualPumpRunning ? 'flowing-saline' : ''),
+        clampKey: 'aout',
+        tPos: 0.35
+      },
+      {
+        p1: getPortCenter('dia_venous'),
+        p2: getPortCenter('vchamber_in'),
+        color: vCleared ? '#38bdf8' : '#2563eb',
+        anim: !vCleared && bloodActive ? 'flowing-blood' : (rinseProgress >= 50 && rinseProgress < 100 && clamps.fluid && clamps.v && manualPumpRunning ? 'flowing-saline' : ''),
+        clampKey: null,
+        tPos: 0.5
+      },
+      {
+        p1: getPortCenter('vchamber_out'),
+        p2: getPortCenter('shunt_v'),
+        color: vCleared ? '#38bdf8' : '#2563eb',
+        anim: !vCleared && bloodActive ? 'flowing-blood' : (rinseProgress >= 50 && rinseProgress < 100 && clamps.fluid && clamps.v && manualPumpRunning ? 'flowing-saline' : ''),
+        clampKey: 'v',
+        tPos: 0.78
+      },
+      {
+        p1: getPortCenter('vchamber_press'),
+        p2: getPortCenter('console_vpress'),
+        color: '#60a5fa',
+        anim: '',
+        clampKey: null,
+        tPos: 0.5
+      },
+      {
+        p1: getPortCenter('dialysate_in'),
+        p2: getPortCenter('dia_fluid_v_side'),
+        color: clamps.dial ? '#38bdf8' : '#3b82f6',
+        anim: clamps.dial && !decannulated ? 'flowing-saline' : '',
+        clampKey: 'dial',
+        tPos: 0.45
+      },
+      {
+        p1: getPortCenter('dia_fluid_a_side'),
+        p2: getPortCenter('dialysate_out'),
+        color: clamps.dial ? '#38bdf8' : '#ef4444',
+        anim: clamps.dial && !decannulated ? 'flowing-saline' : '',
+        clampKey: null,
+        tPos: 0.5
+      }
+    ];
+
+    lines.forEach(item => {
+      if (!item.p1 || !item.p2) return;
+      const ctrlX = (item.p1.x + item.p2.x) / 2;
+      const ctrlY = (item.p1.y + item.p2.y) / 2 + 20;
+      const d = `M ${item.p1.x} ${item.p1.y} Q ${ctrlX} ${ctrlY}, ${item.p2.x} ${item.p2.y}`;
+
+      const outer = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      outer.setAttribute('d', d);
+      outer.setAttribute('fill', 'none');
+      outer.setAttribute('stroke', '#0f172a');
+      outer.setAttribute('stroke-width', '8');
+      outer.setAttribute('stroke-linecap', 'round');
+
+      const inner = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      inner.setAttribute('d', d);
+      inner.setAttribute('fill', 'none');
+      inner.setAttribute('stroke', item.color);
+      inner.setAttribute('stroke-width', '4.6');
+      inner.setAttribute('stroke-linecap', 'round');
+      if (item.anim) inner.classList.add(item.anim);
+
+      tubesLayer.appendChild(outer);
+      tubesLayer.appendChild(inner);
+
+      if (item.clampKey && !clamps[item.clampKey]) {
+        const tPos = item.tPos;
+        const posX = (1 - tPos) * (1 - tPos) * item.p1.x + 2 * (1 - tPos) * tPos * ctrlX + tPos * tPos * item.p2.x;
+        const posY = (1 - tPos) * (1 - tPos) * item.p1.y + 2 * (1 - tPos) * tPos * ctrlY + tPos * tPos * item.p2.y;
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('class', 'clamp-btn');
+        g.setAttribute('transform', `translate(${posX}, ${posY})`);
+        const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        rect.setAttribute('x', '-14'); rect.setAttribute('y', '-9');
+        rect.setAttribute('width', '28'); rect.setAttribute('height', '18');
+        rect.setAttribute('rx', '4'); rect.setAttribute('fill', '#dc2626');
+        rect.setAttribute('stroke', '#fff'); rect.setAttribute('stroke-width', '1.5');
+        const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        txt.setAttribute('x', '0'); txt.setAttribute('y', '3.5');
+        txt.setAttribute('fill', '#fff'); txt.setAttribute('font-size', '8.5');
+        txt.setAttribute('font-weight', 'bold'); txt.setAttribute('text-anchor', 'middle');
+        txt.textContent = t('閉', 'SHUT');
+        g.appendChild(rect); g.appendChild(txt);
+        g.addEventListener('pointerdown', (e) => { e.stopPropagation(); toggleClamp(item.clampKey); });
+        lineOverlaysLayer.appendChild(g);
+      }
+    });
+  }
+
+  function runMainStepAction() {
+    if (isAnimating) return;
+
+    if (!rinsebackComplete) {
+      if (returnMode === 'auto') {
+        startAutoRinseback();
+      } else {
+        checkManualRinsebackProgress();
+      }
+    } else if (!terminationComplete) {
+      checkTerminationReadiness();
+    } else {
+      resetGame();
+    }
+  }
+
+  function startAutoRinseback() {
+    const errors = [];
+    if (!clamps.fluid) {
+      errors.push(t('・【クランプ確認】補液/生食（またはオンライン置換液）ラインのクランプを「開」にしてください。',
+                    '• [Clamp] Open the Saline/Substitution fluid clamp before starting rinseback.'));
+    }
+    if (!clamps.v) {
+      errors.push(t('・【クランプ確認】静脈側（返血側）クランプを「開」にしてください。',
+                    '• [Clamp] Keep the Venous (return) clamp OPEN for rinseback.'));
+    }
+    if (errors.length > 0) {
+      playTone(220, 'sawtooth', 0.25);
+      showModal('error', t('🚨 自動返血 開始確認', '🚨 Auto Rinseback Check'), `<ul>${errors.map(e => `<li>${e}</li>`).join('')}</ul>`);
+      return;
+    }
+    manualPumpRunning = true;
+    rinsebackStarted = true;
+    playTone(620, 'sine', 0.1);
+    updateFluidVisuals();
+    renderTubes();
+    updateUI();
+  }
+
+  function checkManualRinsebackProgress() {
+    const errors = [];
+    if (!clamps.fluid) {
+      errors.push(t('・【生食置換の基本】まず補液/生食ライン（またはオンライン置換液）のクランプを「開」にしてください。',
+                    '• [Rinseback Setup] Open the Saline/Substitution clamp first.'));
+    }
+    if (rinseProgress < 50) {
+      if (manualPumpRunning) {
+        errors.push(t('・A側（動脈側）の置換・構造確認中は血液ポンプを「停止中」にしてください。',
+                      '• STOP the blood pump during arterial-side saline displacement check.'));
+      }
+      if (!clamps.a) {
+        errors.push(t('・A側（脱血）クランプを「開」にして生食置換ルートを通してください。',
+                      '• OPEN the Arterial clamp to allow saline displacement on the A-side.'));
+      }
+    } else {
+      if (clamps.a) {
+        errors.push(t('・A側（脱血）クランプを「閉」にして、ダイアライザ〜V側（返血）への生食置換へ切り替えてください。',
+                      '• CLOSE the Arterial clamp to switch displacement to the dialyzer and Venous line.'));
+      }
+      if (!clamps.aout) {
+        errors.push(t('・Aチャンバ出口（鉗子）を「開」にしてください。',
+                      '• OPEN A-Chamber outlet forceps.'));
+      }
+      if (!clamps.v) {
+        errors.push(t('・V側（返血）クランプを「開」にしてください。',
+                      '• OPEN the Venous clamp.'));
+      }
+      if (!manualPumpRunning) {
+        errors.push(t('・ダイアライザ〜V側の血液を生食で押し出すため、血液ポンプを「運転中」にしてください。',
+                      '• Turn the Blood Pump RUNNING to displace blood through the dialyzer and venous line.'));
+      }
+    }
+
+    if (errors.length > 0) {
+      playTone(220, 'sawtooth', 0.22);
+      showModal('error',
+        t('💡 手動生食置換返血：現在の確認ポイント', '💡 Manual Rinseback: Checkpoints'),
+        `<p>${t('血液を空気混入なく生食で置換するため、以下の点を確認してください：', 'Check the following for safe saline displacement without air intrusion:')}</p><ul>${errors.map(e => `<li>${e}</li>`).join('')}</ul>`
+      );
+    } else {
+      playTone(660, 'sine', 0.08);
+      updateUI();
+    }
+  }
+
+  function performTerminationAction(action) {
+    if (isAnimating) return;
+
+    if (!rinsebackComplete) {
+      playTone(220, 'sawtooth', 0.2);
+      showModal('error',
+        t('⚠️ まだ返血が完了していません', '⚠️ Rinseback Not Yet Complete'),
+        t('<p>先に回路内の血液を生食で置換返血（100%）してから、抜針・止血・廃棄に進んでください。</p>',
+          '<p>Complete blood rinseback (100%) before decannulation, hemostasis, and disposal.</p>')
+      );
+      return;
+    }
+
+    if (action === 'decannulate') {
+      if (decannulated) return;
+      if (manualPumpRunning) {
+        playTone(220, 'sawtooth', 0.22);
+        showModal('error',
+          t('🚨 抜針前の安全確認：ポンプ停止', '🚨 Safety Check: Stop Blood Pump'),
+          t('<p>抜針操作の前には必ず血液ポンプを<strong>「停止中」</strong>にしてください。</p>',
+            '<p>Ensure the Blood Pump is <strong>STOPPED</strong> before decannulation.</p>')
+        );
+        return;
+      }
+      if (clamps.a || clamps.v) {
+        playTone(220, 'sawtooth', 0.22);
+        showModal('error',
+          t('🚨 抜針前の安全確認：A/Vクランプ閉鎖', '🚨 Safety Check: Close A/V Clamps'),
+          t('<p>出血・空気混入防止のため、抜針前に<strong>A側(脱血)とV側(返血)のクランプを「閉」</strong>にしてください。</p>',
+            '<p><strong>CLOSE both Arterial and Venous clamps</strong> before removing needles to prevent bleeding or air entry.</p>')
+        );
+        return;
+      }
+      decannulated = true;
+      document.getElementById('needle-a-state').textContent = t('抜針済', 'Removed');
+      document.getElementById('needle-v-state').textContent = t('抜針済', 'Removed');
+      document.getElementById('needle-a-box').setAttribute('fill', '#f1f5f9');
+      document.getElementById('needle-v-box').setAttribute('fill', '#f1f5f9');
+      document.getElementById('lbl-hemo-status').textContent = t('抜針完了→圧迫止血へ', 'Removed -> Press');
+      playTone(680, 'sine', 0.1);
+      updateFluidVisuals();
+      updateActionPanelUI();
+      renderTubes();
+      updateUI();
+      showModal('success',
+        t('① 動・静脈 抜針 完了', '① Decannulation Complete'),
+        t('<p>返血・装置側操作の終了を確認したうえで、A/Vクランプ閉鎖後に穿刺針を抜去しました。抜いた針は<strong>「② 針を直ちに耐貫通性容器へ」</strong>で、すぐに廃棄してください。</p>',
+          '<p>Needles removed after confirming rinseback completion and closing clamps. Dispose of them right away with <strong>② Sharps Container Now</strong>.</p>')
+      );
+      return;
+    }
+
+    if (action === 'hemostasis') {
+      if (!decannulated) {
+        playTone(220, 'sawtooth', 0.2);
+        showModal('error', t('⚠️ 順序確認', '⚠️ Step Order'), t('<p>先に<strong>「① 動・静脈 抜針」</strong>を行ってください。</p>', '<p>Complete <strong>① Decannulation</strong> first.</p>'));
+        return;
+      }
+      if (!needleDisposed) {
+        playTone(220, 'sawtooth', 0.2);
+        showModal('error', t('⚠️ 順序確認', '⚠️ Step Order'),
+          t('<p>抜いた穿刺針は置いたままにせず、先に<strong>「② 針を直ちに耐貫通性容器へ」</strong>を行ってください（その間も穿刺部は圧迫しておきます）。</p>',
+            '<p>Do not leave the removed needles lying around: do <strong>② Sharps Container Now</strong> first (keep pressure on the puncture sites meanwhile).</p>'));
+        return;
+      }
+      if (hemostasisDone) return;
+      hemostasisDone = true;
+      document.getElementById('lbl-hemo-status').textContent = t('スリルOK・止血確認済', 'Thrill OK / Hemostasis');
+      document.getElementById('lbl-hemo-status').setAttribute('fill', '#34d399');
+      playTone(720, 'sine', 0.1);
+      updateFluidVisuals();
+      updateActionPanelUI();
+      updateUI();
+      showModal('success',
+        t('③ 圧迫止血・スリル確認 完了（日本透析医会 感染予防GL六訂版準拠）', '③ Hemostasis & Thrill Check Complete (JADP Guidelines 6th ed.)'),
+        t(`<p>日本透析医会「透析施設における標準的な透析操作と感染予防に関するガイドライン（六訂版）」に示される内シャント止血の基本手順を確認しました。</p>
+           <ul>
+             <li><strong>止血前の確認：</strong> 血圧と、血管の走行・深さ（皮膚と穿刺孔のずれ）を確認します。</li>
+             <li><strong>スリル確認圧迫：</strong> 初め5分程度はシャントスリルが確認できる適切な圧力で圧迫します。</li>
+             <li><strong>段階的減圧・確認：</strong> 以後5〜10分程度かけて徐々に弱め、15分程度後に漏血や腫脹がないことを確認します。</li>
+           </ul>`,
+          `<p>Standard AV access hemostasis steps aligned with Japanese Association of Dialysis Physicians Guidelines (6th ed.) verified.</p>
+           <ul>
+             <li><strong>Before Compression:</strong> Check blood pressure and the vessel course/depth (offset between skin and vessel puncture).</li>
+             <li><strong>Thrill-Preserving Compression:</strong> Apply firm pressure for ~5 min while confirming thrill.</li>
+             <li><strong>Gradual Release & Check:</strong> Ease gradually over 5–10 min and verify no bleeding or hematoma at ~15 min.</li>
+           </ul>`)
+      );
+      return;
+    }
+
+    if (action === 'needle_waste') {
+      if (!decannulated) {
+        playTone(220, 'sawtooth', 0.2);
+        showModal('error', t('⚠️ 順序確認', '⚠️ Step Order'), t('<p>先に<strong>「① 動・静脈 抜針」</strong>を行ってください。</p>', '<p>Complete <strong>① Decannulation</strong> first.</p>'));
+        return;
+      }
+      needleDisposed = true;
+      playTone(740, 'sine', 0.1);
+      updateFluidVisuals();
+      updateActionPanelUI();
+      updateUI();
+      showModal('success',
+        t('② 穿刺針廃棄 完了（リキャップ禁止・Level 1A）', '② Needle Disposed Safely (No Recapping)'),
+        t('<p>抜いた穿刺針は<strong>リキャップせず</strong>、置いたままにせず直ちに<strong>耐貫通性専用容器（感染性廃棄物）</strong>へ廃棄しました。次に<strong>「③ 圧迫止血・スリル確認」</strong>を行ってください。</p>',
+          '<p>Removed needles went straight into a <strong>puncture-resistant infectious waste container without recapping</strong>. Next, do <strong>③ Hemostasis & Thrill Check</strong>.</p>')
+      );
+      return;
+    }
+
+    if (action === 'circuit_waste') {
+      if (!decannulated) {
+        playTone(220, 'sawtooth', 0.2);
+        showModal('error', t('⚠️ 順序確認', '⚠️ Step Order'), t('<p>先に<strong>「① 動・静脈 抜針」</strong>を行ってください。</p>', '<p>Complete <strong>① Decannulation</strong> first.</p>'));
+        return;
+      }
+      circuitDisposed = true;
+      playTone(740, 'sine', 0.1);
+      updateFluidVisuals();
+      updateActionPanelUI();
+      updateUI();
+      showModal('success',
+        t('④ 回路・ダイアライザ密閉廃棄 完了（Level 1E）', '④ Circuit & Dialyzer Sealed & Disposed'),
+        t('<p>使用済みのダイアライザ・血液回路（および血液付着ガーゼ等）は、残液が漏出・飛散しないよう<strong>閉鎖回路として密閉し、感染性廃棄物</strong>として処理しました。</p>',
+          '<p>Used dialyzer, blood tubing, and blood-soiled materials were <strong>sealed as a closed circuit to prevent leakage/spatter and disposed of as infectious waste</strong>.</p>')
+      );
+      return;
+    }
+
+    if (action === 'hand_hygiene') {
+      if (!needleDisposed || !circuitDisposed) {
+        playTone(220, 'sawtooth', 0.22);
+        showModal('error',
+          t('⚠️ 感染対策の順序確認', '⚠️ Infection Control Order'),
+          t('<p>汚染物を取り扱っている間は手袋を維持し、<strong>② 穿刺針廃棄</strong>と<strong>④ 回路・透析器密閉廃棄</strong>を終えてから、<strong>手袋を直ちに外して廃棄し、手指衛生</strong>を行ってください。</p>',
+            '<p>Complete <strong>② Needle Disposal</strong> and <strong>④ Circuit Disposal</strong> first, then <strong>remove & discard gloves immediately and perform hand hygiene</strong>.</p>')
+        );
+        return;
+      }
+      handHygieneDone = true;
+      playTone(880, 'sine', 0.12);
+      updateFluidVisuals();
+      updateActionPanelUI();
+      updateUI();
+      showModal('success',
+        t('⑤ 手袋廃棄・手指衛生 完了', '⑤ Gloves Discarded & Hand Hygiene Done'),
+        t('<p>汚染された表面に触れないようディスポーザブル手袋を外して廃棄し、<strong>速乾性手指消毒薬または石けんと流水による手指衛生</strong>を実施しました。</p>',
+          '<p>Disposable gloves were removed and discarded without contaminating skin/surfaces, followed by <strong>hand hygiene (alcohol-based hand rub or soap and running water)</strong>.</p>')
+      );
+    }
+  }
+
+  function checkTerminationReadiness() {
+    const missing = [];
+    if (!decannulated) missing.push(t('・① 動・静脈 抜針', '• ① Decannulation'));
+    if (!needleDisposed) missing.push(t('・② 穿刺針を直ちに耐貫通性容器へ廃棄', '• ② Needle Disposal'));
+    if (!hemostasisDone) missing.push(t('・③ 圧迫止血・スリル確認', '• ③ Hemostasis & Thrill Check'));
+    if (!circuitDisposed) missing.push(t('・④ 回路・ダイアライザを密閉廃棄', '• ④ Circuit/Dialyzer Sealed Disposal'));
+    if (!handHygieneDone) missing.push(t('・⑤ 手袋廃棄・手指衛生', '• ⑤ Glove Removal & Hand Hygiene'));
+
+    if (missing.length > 0) {
+      playTone(220, 'sawtooth', 0.22);
+      showModal('error',
+        t('📋 未完了の終了・感染対策ステップがあります', '📋 Remaining Termination Steps'),
+        `<p>${t('以下のステップを完了させてください：', 'Please complete the following steps:')}</p><ul>${missing.map(m => `<li>${m}</li>`).join('')}</ul>`
+      );
+      return;
+    }
+
+    terminationComplete = true;
+    playTone(523, 'sine', 0.1);
+    setTimeout(() => playTone(659, 'sine', 0.1), 110);
+    setTimeout(() => playTone(784, 'sine', 0.12), 220);
+    setTimeout(() => playTone(1046, 'sine', 0.3), 340);
+    updateActionPanelUI();
+    updateUI();
+
+    showModal('success',
+      t('🎉 返血〜抜針・止血・感染対策 完了！', '🎉 Rinseback, Hemostasis & Infection Control Complete!'),
+      t(`<p>生食置換返血から抜針・スリル確認止血・針/回路の密閉廃棄・手袋廃棄と手指衛生まで、<strong>日本透析医会「透析施設における標準的な透析操作と感染予防に関するガイドライン（六訂版）」</strong>および<strong>日本透析医学会「透析専門研修指導マニュアル［第6版］」</strong>に沿った一連の終了手順を完了しました。</p>
+         <ul>
+           <li><strong>返血方式：</strong> ${returnMode === 'manual' ? '手動（生食置換返血）' : '自動返血'}（${fluidSource === 'saline' ? '生食バッグ' : 'オンライン置換'}）</li>
+           <li><strong>感染・針刺し対策：</strong> リキャップなし耐貫通性容器廃棄・回路密閉廃棄・手袋廃棄後の手指衛生 完了</li>
+         </ul>`,
+        `<p>All steps from saline rinseback to decannulation, thrill-verified hemostasis, sealed waste disposal, glove removal, and hand hygiene are complete, aligned with the <strong>Japanese Association of Dialysis Physicians Guidelines (6th ed.)</strong> and the <strong>Japanese Society for Dialysis Therapy Specialist Training Manual (6th ed.)</strong>.</p>
+         <ul>
+           <li><strong>Mode:</strong> ${returnMode === 'manual' ? 'Manual Saline Rinseback' : 'Auto Rinseback'} (${fluidSource === 'saline' ? 'Saline Bag' : 'Online'})</li>
+           <li><strong>Infection Safety:</strong> No-recap sharps disposal, sealed circuit disposal, glove discard & hand hygiene completed</li>
+         </ul>`)
+    );
+  }
+
+  function updateActionPanelUI() {
+    const setCard = (idx, done, label) => {
+      const bg = document.getElementById(`act-bg-${idx}`);
+      const st = document.getElementById(`act-st-${idx}`);
+      bg.setAttribute('fill', done ? '#064e3b' : '#0f172a');
+      bg.setAttribute('stroke', done ? '#34d399' : '#475569');
+      st.textContent = done ? t('✓ 完了', '✓ Done') : label;
+      st.setAttribute('fill', done ? '#34d399' : '#94a3b8');
+    };
+    setCard(1, decannulated, t('待機中', 'Pending'));
+    setCard(2, needleDisposed, t('待機中', 'Pending'));
+    setCard(3, hemostasisDone, t('待機中', 'Pending'));
+    setCard(4, circuitDisposed, t('待機中', 'Pending'));
+    setCard(5, handHygieneDone, t('待機中', 'Pending'));
+  }
+
+  // 危険な組み合わせの警告（なければ空文字）
+  function getSafetyAlarm() {
+    if (rinsebackComplete || decannulated) return '';
+    if (manualPumpRunning && !clamps.fluid && !clamps.a && (rinsebackStarted || rinseProgress > 0)) {
+      return t('⚠️ 補液/生食ラインもA側も閉じたままポンプが運転しています（回路内陰圧・空気誤入の危険）。ポンプを停止するか補液/生食を「開」にしてください',
+               '⚠️ Pump is RUNNING with both Saline/Sub and Arterial clamps SHUT (negative pressure / air-entry risk). Stop the pump or OPEN Saline/Sub.');
+    }
+    if (returnMode === 'auto' && rinsebackStarted && rinseProgress < 100 && (!manualPumpRunning || !clamps.v || !clamps.aout)) {
+      return t('⚠️ 自動返血が一時停止しています：ポンプ運転・V側「開」・Aチャン出口「開」を確認してください',
+               '⚠️ Auto rinseback paused: check Pump RUNNING, Venous OPEN and A-Outlet OPEN.');
+    }
+    return '';
+  }
+
+  function updateUI() {
+    const p1 = document.getElementById('pill-1');
+    const p2 = document.getElementById('pill-2');
+    const p3 = document.getElementById('pill-3');
+    const p4 = document.getElementById('pill-4');
+    const mainBtn = document.getElementById('btn-main-action');
+    const statusBar = document.getElementById('status-bar');
+    const msg = document.getElementById('status-msg');
+    const lcdTitle = document.getElementById('lcd-status');
+    const lcdSub = document.getElementById('lcd-sub');
+    const lcdSub2 = document.getElementById('lcd-sub2');
+
+    if (!rinsebackStarted && (returnMode === 'auto' || !clamps.fluid)) {
+      p1.className = 'pill active'; p2.className = 'pill'; p3.className = 'pill'; p4.className = 'pill';
+      mainBtn.textContent = returnMode === 'manual' ? t('▶ 返血手順を確認', '▶ Check Rinseback') : t('▶ 自動返血スタート', '▶ Start Auto Rinseback');
+      mainBtn.className = returnMode === 'manual' ? 'action-btn btn-step' : 'action-btn btn-auto';
+      msg.textContent = returnMode === 'manual'
+        ? t('STEP1: まずポンプを停止し、補液(生食/置換)を開けてA側を生食置換→次にA側「閉」・ポンプ運転でV側を生食置換します',
+            'STEP 1: Stop the pump and open Saline/Sub to rinse the A-side, then shut the A-side and run the pump to rinse the V-side.')
+        : t('STEP1: 補液(生食/置換)とV側クランプが「開」であることを確認し、「▶ 自動返血スタート」を押してください',
+            'STEP 1: Verify Saline/Sub and Venous clamps are OPEN, then click "▶ Start Auto Rinseback".');
+      lcdTitle.textContent = t('治療終了・返血準備', 'End HD / Rinseback Prep');
+      lcdSub.textContent = t('補液クランプを「開」に', 'Open Saline/Sub clamp');
+      lcdSub2.textContent = t('して返血を開始します', 'to begin rinseback');
+    } else if (!rinsebackComplete) {
+      p1.className = 'pill done'; p2.className = 'pill active'; p3.className = 'pill'; p4.className = 'pill';
+      mainBtn.textContent = returnMode === 'manual' ? t('▶ 生食置換 確認', '▶ Check Rinse Step') : t('⏳ 自動返血 進行中', '⏳ Rinsing...');
+      mainBtn.className = 'action-btn btn-step';
+      msg.textContent = returnMode === 'auto'
+        ? t(`STEP2(自動返血 ${rinseProgress}%): 装置が置換液で回路内の血液を返血中です。患者状態・穿刺部・空気混入を観察してください`,
+            `STEP 2 (Auto ${rinseProgress}%): The console is returning blood with substitution fluid. Observe patient, puncture sites and air.`)
+        : rinseProgress < 50
+        ? t(`STEP2(A側置換 ${rinseProgress}%): ポンプ停止・A側「開」でA側へ生食置換中（止まったローラーポンプが回路を閉じているので、生食はポンプより先へは流れません）`,
+            `STEP 2 (A-Side ${rinseProgress}%): Pump STOPPED, A-Side OPEN. The stopped roller pump occludes the tubing, so saline flows only toward the patient.`)
+        : t(`STEP2(V側置換 ${rinseProgress}%): A側「閉」・Aチャン出口「開」・V側「開」・ポンプ運転でV側へ生食置換中`,
+            `STEP 2 (V-Side ${rinseProgress}%): A-Side SHUT, A-Outlet OPEN, V-Side OPEN, Pump RUNNING for venous displacement`);
+      lcdTitle.textContent = returnMode === 'auto' ? t('自動返血 実行中', 'Auto Rinseback Active') : t('生食置換返血 実行中', 'Saline Rinseback Active');
+      lcdSub.textContent = returnMode === 'auto' ? t('装置による返血中', 'Console returning blood')
+        : (rinseProgress < 50 ? t('A側(動脈側) 置換中', 'Displacing A-Side') : t('透析器・V側 置換中', 'Displacing V-Side'));
+      lcdSub2.textContent = t('患者観察・空気監視中', 'Observing patient & air');
+    } else if (!handHygieneDone) {
+      p1.className = 'pill done'; p2.className = 'pill done'; p3.className = 'pill active'; p4.className = 'pill';
+      mainBtn.textContent = t('✔ 終了・感染対策 完了確認', '✔ Verify Termination');
+      mainBtn.className = 'action-btn btn-finish';
+      msg.textContent = t('STEP3: 下部パネルで①抜針→②針を直ちに廃棄(リキャップ禁)→③圧迫止血→④回路密閉廃棄→⑤手袋廃棄・手指衛生を順に実施してください',
+                          'STEP 3: Complete ① Decannulate → ② Sharps right away → ③ Hemostasis → ④ Seal Circuit → ⑤ Gloves & Hand Hygiene.');
+      lcdTitle.textContent = t('返血完了→抜針・廃棄', 'Rinsed -> Remove & Dispose');
+      lcdSub.textContent = t('汚染手袋でパネル注意', 'Avoid touching panel with soiled gloves');
+      lcdSub2.textContent = t('針・回路は密閉廃棄へ', 'Seal sharps & circuit');
+    } else {
+      p1.className = 'pill done'; p2.className = 'pill done'; p3.className = 'pill done'; p4.className = 'pill active';
+      mainBtn.textContent = terminationComplete ? t('🔄 もう一度やり直す', '🔄 Practice Again') : t('✔ 終了・感染対策 完了確認', '✔ Verify Termination');
+      mainBtn.className = 'action-btn btn-step';
+      msg.textContent = t('STEP4: 手袋廃棄・手指衛生まで完了しました！右上のボタンから最終判定を確認してください',
+                          'STEP 4: Glove removal and hand hygiene completed! Click top-right button for final verification.');
+      lcdTitle.textContent = t('手指衛生 完了', 'Hand Hygiene Done');
+      lcdSub.textContent = t('終了操作・感染対策OK', 'Termination & IPC OK');
+      lcdSub2.textContent = t('最終チェックへ進めます', 'Ready for final check');
+    }
+
+    // レクチャーモードON時は次の一手の案内メッセージを優先表示し、丸で点滅ハイライト
+    const alarm = getSafetyAlarm();
+    statusBar.classList.toggle('leak-alert', !!alarm);
+    if (lectureActive) {
+      statusBar.classList.toggle('lecture-mode', !alarm);
+      const hint = getNextLectureStep();
+      if (hint && hint.msg) msg.textContent = alarm ? `${alarm} ／ ${hint.msg}` : hint.msg;
+    } else {
+      statusBar.classList.remove('lecture-mode');
+      if (alarm) msg.textContent = alarm;
+    }
+    renderLectureHighlight();
+
+    guideLayer.innerHTML = '';
+    if (showGuide && !lectureActive && !rinsebackComplete && !clamps.fluid) {
+      guideLayer.innerHTML = '<rect x="86" y="354" width="60" height="36" rx="5" fill="none" stroke="#38bdf8" stroke-width="3" class="guide-highlight"/>';
+    }
+  }
+
+  function applyStaticTranslations() {
+    document.getElementById('app-title').textContent = t('血液透析 返血・抜針・止血シミュレーター', 'HD Blood Return & Termination Sim');
+    document.getElementById('rb-manual').textContent = t('手動(生食置換)', 'Manual Rinseback');
+    document.getElementById('rb-auto').textContent = t('自動返血', 'Auto Rinseback');
+    document.getElementById('fluid-saline').textContent = t('生食バッグ', 'Saline Bag');
+    document.getElementById('fluid-online').textContent = t('オンライン置換', 'Online Sub.');
+    document.getElementById('btn-lecture').textContent = t('💡 レクチャー', '💡 Lecture');
+    document.getElementById('pill-1').textContent = t('1.返血準備', '1.Prep');
+    document.getElementById('pill-2').textContent = t('2.生食置換返血', '2.Rinseback');
+    document.getElementById('pill-3').textContent = t('3.抜針・止血・廃棄', '3.Remove & Dispose');
+    document.getElementById('pill-4').textContent = t('4.手袋脱衣・手指衛生', '4.Gloves & Hygiene');
+    document.getElementById('btn-guide').textContent = showGuide ? t('ガイド: ON', 'Guide: ON') : t('ガイド: OFF', 'Guide: OFF');
+    document.getElementById('btn-reset').textContent = t('リセット', 'Reset');
+    document.getElementById('modal-close-btn').textContent = t('閉じる', 'Close');
+
+    document.getElementById('lbl-arm-title').textContent = t('患者AVFシャント腕', 'Patient AV Fistula Arm');
+    document.getElementById('lbl-arm-sub').textContent = decannulated ? t('抜針・止血ケア中', 'Post-Decannulation Care') : t('透析終了・返血待機中', 'End HD / Rinseback Ready');
+    document.getElementById('lbl-arm-distal').textContent = t('吻合部(末梢)', 'Anastomosis (Distal)');
+    document.getElementById('lbl-arm-proximal').textContent = t('中枢側(心臓へ)', 'Proximal (To Heart)');
+    document.getElementById('lbl-shunt-v1').textContent = t('静脈側穿刺針(返血)', 'Venous Needle');
+    document.getElementById('lbl-shunt-v2').textContent = t('中枢側・青ライン', 'Proximal / Blue Line');
+    document.getElementById('lbl-shunt-a1').textContent = t('動脈側穿刺針(脱血)', 'Arterial Needle');
+    document.getElementById('lbl-shunt-a2').textContent = t('末梢側・赤ライン', 'Distal / Red Line');
+    document.getElementById('needle-a-state').textContent = decannulated ? t('抜針済', 'Removed') : t('留置中', 'In Place');
+    document.getElementById('needle-v-state').textContent = decannulated ? t('抜針済', 'Removed') : t('留置中', 'In Place');
+    document.getElementById('lbl-hemo-title').textContent = t('止血・スリル確認', 'Hemostasis & Thrill');
+    document.getElementById('lbl-hemo-status').textContent = hemostasisDone
+      ? t('スリルOK・止血確認済', 'Thrill OK / Hemostasis')
+      : (decannulated ? t('抜針完了→圧迫止血へ', 'Removed -> Press') : t('未抜針', 'Not Removed'));
+
+    document.getElementById('lcd-mode-title').textContent = returnMode === 'manual'
+      ? t('手動生食置換返血モード', 'Manual Saline Rinseback')
+      : t('自動返血モード', 'Auto Rinseback Mode');
+    document.getElementById('lcd-rb-lbl').textContent = t('血液置換率', 'Rinseback %');
+    document.getElementById('lcd-vp-lbl').textContent = t('静脈圧', 'Venous Press');
+
+    document.getElementById('lbl-saline-bag').textContent = t('生食', 'Saline');
+    document.getElementById('lbl-sub-port1').textContent = t('置換液ポート', 'Online Sub. Port');
+    document.getElementById('lbl-sub-port2').textContent = t('(清浄化透析液)', '(Ultrapure Dialysate)');
+
+    document.getElementById('lbl-part-pump').textContent = t('送血方向 ↻', 'Flow Dir ↻');
+    document.getElementById('lbl-part-ac').textContent = t('Aチャンバ', 'A-Chamber');
+    document.getElementById('lbl-part-vc').textContent = t('Vチャンバ', 'V-Chamber');
+    document.getElementById('dia-txt-a').textContent = t('A側(赤)', 'A (Red)');
+    document.getElementById('dia-txt-v').textContent = t('V側(青)', 'V (Blue)');
+    document.getElementById('lbl-vpress-port').textContent = t('静脈圧ポート', 'Ven. Press Port');
+    document.getElementById('lbl-din').textContent = t('透析液 IN', 'Dial. IN');
+    document.getElementById('lbl-dout').textContent = t('透析液 OUT', 'Dial. OUT');
+
+    document.getElementById('lbl-clamp-panel').textContent = t('クランプ・鉗子開閉操作 (タップ切替)', 'Clamps & Forceps Control (Tap to Toggle)');
+    document.getElementById('lbl-c-fluid').textContent = t('補液/生食', 'Saline/Sub');
+    document.getElementById('lbl-c-a').textContent = t('A側(脱血)', 'Arterial');
+    document.getElementById('lbl-c-aout').textContent = t('Aチャン出口', 'A-Outlet');
+    document.getElementById('lbl-c-v').textContent = t('V側(返血)', 'Venous');
+    document.getElementById('lbl-c-dial').textContent = t('透析液ライン', 'Dialysate');
+
+    document.getElementById('lbl-mon-title').textContent = t('返血・終了モニタ', 'Rinseback Monitor');
+    document.getElementById('lbl-mon-1').textContent = t('1. A側(動脈側) 生食置換', '1. A-Side Displacement');
+    document.getElementById('lbl-mon-2').textContent = t('2. ダイアライザ・V側 置換', '2. Dialyzer & V-Side');
+    document.getElementById('lbl-mon-3').textContent = t('3. 抜針・止血(スリル確認)', '3. Decannulate & Thrill');
+    document.getElementById('lbl-mon-4').textContent = t('4. 針・回路 密閉廃棄', '4. Sealed Sharps & Circuit');
+    document.getElementById('lbl-mon-5').textContent = t('5. 手袋廃棄・手指衛生', '5. Gloves & Hand Hygiene');
+
+    document.getElementById('note-t1').textContent = t('📌 日本透析医会 感染予防GL(六訂版)', '📌 JADP Infection Control GL (6th Ed.)');
+    document.getElementById('note-t2').textContent = t('・日本透析医学会 指導マニュアル[第6版]', ' & JSDT Training Manual (6th Ed.)');
+    document.getElementById('note-1').textContent = t('① 事前に手指衛生・PPE(手袋等)着用', '1. Hand hygiene & PPE before care');
+    document.getElementById('note-2').textContent = t('② 生食置換返血（空気誤入・残血監視）', '2. Saline rinseback & air monitoring');
+    document.getElementById('note-3').textContent = t('③ 返血中も患者一般状態・穿刺部観察', '3. Observe patient & puncture sites');
+    document.getElementById('note-4').textContent = t('④ パネル操作後に抜針・汚染手袋注意', '4. Remove needles after panel ops');
+    document.getElementById('note-5').textContent = t('⑤ 抜いた針は直ちに耐貫通性容器へ', '5. Sharps container now; no recapping');
+    document.getElementById('note-6').textContent = t('⑥ スリル確認圧迫→段階減圧→止血確認', '6. Thrill pressure -> release -> check');
+    document.getElementById('note-7').textContent = t('⑦ 回路・透析器は密閉し感染性廃棄物へ', '7. Seal circuit/dialyzer as waste');
+    document.getElementById('note-8').textContent = t('⑧ 手袋を直ちに外し廃棄→手指衛生', '8. Discard gloves -> hand hygiene');
+
+    document.getElementById('tray-label').textContent = t(
+      '抜針・止血・感染対策アクション（日本透析医会 感染予防GL六訂版・日本透析医学会 専門研修指導マニュアル[第6版]準拠）',
+      'Decannulation, Hemostasis & Infection Control (Aligned with JADP Infection Control GL 6th Ed. & JSDT Training Manual 6th Ed.)'
+    );
+    document.getElementById('act-t-1').textContent = t('① 動・静脈 抜針', '① Remove A/V Needles');
+    document.getElementById('act-s-1').textContent = t('返血終了・クランプ確認後', 'After rinse & clamp check');
+    document.getElementById('act-t-2').textContent = t('② 針を直ちに耐貫通性容器へ', '② Sharps Container Now');
+    document.getElementById('act-s-2').textContent = t('抜いたらすぐ・リキャップ禁止', 'Right after removal; no recapping');
+    document.getElementById('act-t-3').textContent = t('③ 圧迫止血・スリル確認', '③ Hemostasis & Thrill');
+    document.getElementById('act-s-3').textContent = t('スリル維持圧迫→減圧→止血確認', 'Thrill pressure -> release -> check');
+    document.getElementById('act-t-4').textContent = t('④ 回路・透析器を密閉廃棄', '④ Seal & Dispose Circuit');
+    document.getElementById('act-s-4').textContent = t('残液漏出防止・感染性廃棄物', 'Closed circuit; infectious waste');
+    document.getElementById('act-t-5').textContent = t('⑤ 手袋廃棄・手指衛生', '⑤ Gloves & Hand Hygiene');
+    document.getElementById('act-s-5').textContent = t('手袋を直ちに外し廃棄→手指消毒', 'Remove gloves -> hand hygiene');
+  }
+
+  function applyResponsiveLayout() {
+    const portrait = window.innerHeight > window.innerWidth && window.innerWidth < 850;
+    isPortraitMobile = portrait;
+
+    const bgRect = document.getElementById('bg-rect');
+    const consoleWrap = document.getElementById('console-wrapper');
+    const armPanel = document.getElementById('patient-arm-panel');
+    const trayBg = document.getElementById('tray-bg');
+    const trayLabel = document.getElementById('tray-label');
+    const monitorPanel = document.getElementById('monitor-panel');
+    const monitorBg = document.getElementById('monitor-bg');
+    const monitorNotes = document.getElementById('monitor-notes');
+
+    const actCoords = portrait
+      ? [[44, 488, 162, 62], [214, 488, 162, 62], [384, 488, 162, 62], [44, 558, 240, 62], [292, 558, 254, 62]]
+      : [[191, 488, 162, 82], [362, 488, 166, 82], [537, 488, 166, 82], [712, 488, 166, 82], [887, 488, 166, 82]];
+
+    actCoords.forEach(([x, y, w, h], idx) => {
+      const g = document.getElementById(`act-btn-${idx + 1}`);
+      g.setAttribute('transform', `translate(${x}, ${y})`);
+      g.querySelector('rect').setAttribute('width', w);
+      g.querySelector('rect').setAttribute('height', h);
+      const cx = w / 2;
+      document.getElementById(`act-t-${idx + 1}`).setAttribute('x', cx);
+      document.getElementById(`act-s-${idx + 1}`).setAttribute('x', cx);
+      document.getElementById(`act-st-${idx + 1}`).setAttribute('x', cx);
+      document.getElementById(`act-t-${idx + 1}`).setAttribute('y', portrait ? 20 : 24);
+      document.getElementById(`act-s-${idx + 1}`).setAttribute('y', portrait ? 35 : 42);
+      document.getElementById(`act-st-${idx + 1}`).setAttribute('y', portrait ? 52 : 64);
+    });
+
+    if (portrait) {
+      svg.setAttribute('viewBox', '0 0 750 1070');
+      bgRect.setAttribute('width', '750');
+      bgRect.setAttribute('height', '1070');
+      consoleWrap.setAttribute('transform', 'translate(0, 0)');
+
+      trayBg.setAttribute('x', '30');
+      trayBg.setAttribute('y', '454');
+      trayBg.setAttribute('width', '690');
+      trayBg.setAttribute('height', '180');
+      trayLabel.setAttribute('x', '44');
+      trayLabel.setAttribute('y', '474');
+
+      armPanel.setAttribute('transform', 'translate(30, 646)');
+      monitorPanel.setAttribute('transform', 'translate(190, 646)');
+      monitorBg.setAttribute('width', '530');
+      monitorBg.setAttribute('height', '395');
+      monitorNotes.setAttribute('transform', 'translate(195, 46)');
+      monitorNotes.querySelector('rect').setAttribute('width', '318');
+      monitorNotes.querySelector('rect').setAttribute('height', '195');
+    } else {
+      svg.setAttribute('viewBox', '0 0 1080 600');
+      bgRect.setAttribute('width', '1080');
+      bgRect.setAttribute('height', '600');
+      consoleWrap.setAttribute('transform', 'translate(145, 0)');
+
+      armPanel.setAttribute('transform', 'translate(16, 40)');
+      trayBg.setAttribute('x', '175');
+      trayBg.setAttribute('y', '456');
+      trayBg.setAttribute('width', '890');
+      trayBg.setAttribute('height', '132');
+      trayLabel.setAttribute('x', '191');
+      trayLabel.setAttribute('y', '476');
+
+      monitorPanel.setAttribute('transform', 'translate(890, 20)');
+      monitorBg.setAttribute('width', '175');
+      monitorBg.setAttribute('height', '423');
+      monitorNotes.setAttribute('transform', 'translate(12, 222)');
+      monitorNotes.querySelector('rect').setAttribute('width', '151');
+      monitorNotes.querySelector('rect').setAttribute('height', '190');
+    }
+
+    requestAnimationFrame(() => { renderTubes(); renderLectureHighlight(); });
+  }
+
+  window.addEventListener('resize', applyResponsiveLayout);
+
+  function showModal(type, title, htmlBody) {
+    document.getElementById('modal-box').className = `modal-box ${type}`;
+    document.getElementById('modal-title').textContent = title;
+    document.getElementById('modal-body').innerHTML = htmlBody;
+    document.getElementById('result-modal').style.display = 'flex';
+  }
+
+  function closeModal() {
+    document.getElementById('result-modal').style.display = 'none';
+  }
+
+  function resetGame() {
+    if (isAnimating) return;
+    manualPumpRunning = true;
+    rinsebackStarted = false;
+    rinsebackComplete = false;
+    rinseProgress = 0;
+    decannulated = false;
+    hemostasisDone = false;
+    needleDisposed = false;
+    circuitDisposed = false;
+    handHygieneDone = false;
+    terminationComplete = false;
+
+    clamps.fluid = false;
+    clamps.a = true;
+    clamps.aout = true;
+    clamps.v = true;
+    clamps.dial = true;
+
+    document.getElementById('needle-a-box').setAttribute('fill', '#fee2e2');
+    document.getElementById('needle-v-box').setAttribute('fill', '#dbeafe');
+    document.getElementById('lbl-hemo-status').setAttribute('fill', '#cbd5e1');
+
+    applyStaticTranslations();
+    updateClampUI();
+    updateActionPanelUI();
+    updateFluidVisuals();
+    requestAnimationFrame(() => { renderTubes(); updateUI(); });
+    playTone(440, 'sine', 0.08);
+  }
+
+  applyStaticTranslations();
+  updateClampUI();
+  updateActionPanelUI();
+  updateFluidVisuals();
+  applyResponsiveLayout();
+  updateUI();
+</script>
+</body>
+</html>
