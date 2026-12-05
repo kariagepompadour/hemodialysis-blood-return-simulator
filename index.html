@@ -1108,6 +1108,9 @@
   }
 
   function updateFluidVisuals() {
+    ['console-achamber-group', 'console-vchamber-group', 'console-dialyzer-group'].forEach(id => {
+      document.getElementById(id).style.visibility = circuitDisposed ? 'hidden' : 'visible';
+    });
     const pBg = document.getElementById('manual-pump-bg');
     const pLed = document.getElementById('manual-pump-led');
     const pTxt = document.getElementById('manual-pump-txt');
@@ -1173,6 +1176,7 @@
         p2: getPortCenter('pump_from_a'),
         color: clamps.fluid ? '#38bdf8' : '#00b4d8',
         anim: phase ? 'flowing-saline' : '',
+        role: 'circuit',
         clampKey: 'fluid',
         tPos: 0.45
       },
@@ -1182,6 +1186,7 @@
         color: aCleared ? '#38bdf8' : '#dc2626',
         // 線は患者→ポンプの向きに引いているので、A側置換（ポンプ側→患者）は逆向きに流す
         anim: bloodActive ? 'flowing-blood' : (phase === 'A' ? 'flowing-saline-rev' : ''),
+        role: 'patient',
         clampKey: 'a',
         tPos: 0.22
       },
@@ -1214,6 +1219,7 @@
         p2: getPortCenter('shunt_v'),
         color: done(100) ? '#38bdf8' : '#2563eb',
         anim: bloodActive ? 'flowing-blood' : vFlow,
+        role: 'patient',
         clampKey: 'v',
         tPos: 0.78
       },
@@ -1230,6 +1236,7 @@
         p2: getPortCenter('dia_fluid_v_side'),
         color: clamps.dial ? '#38bdf8' : '#3b82f6',
         anim: clamps.dial && !decannulated ? 'flowing-saline' : '',
+        role: 'dialysate',
         clampKey: 'dial',
         tPos: 0.45
       },
@@ -1238,6 +1245,7 @@
         p2: getPortCenter('dialysate_out'),
         color: clamps.dial ? '#38bdf8' : '#ef4444',
         anim: clamps.dial && !decannulated ? 'flowing-saline' : '',
+        role: 'dialysate',
         clampKey: null,
         tPos: 0.5
       }
@@ -1245,6 +1253,8 @@
 
     lines.forEach(item => {
       if (!item.p1 || !item.p2) return;
+      if (decannulated && item.role === 'patient') return;   // 抜針したら、腕の穿刺針へつながる線はなくなる
+      if (circuitDisposed) return;                            // 回路・ダイアライザを密閉廃棄したら、回路の線はすべてなくなる
       const ctrlX = (item.p1.x + item.p2.x) / 2;
       const ctrlY = (item.p1.y + item.p2.y) / 2 + 20;
       const d = `M ${item.p1.x} ${item.p1.y} Q ${ctrlX} ${ctrlY}, ${item.p2.x} ${item.p2.y}`;
@@ -1536,6 +1546,7 @@
       circuitDisposed = true;
       playTone(740, 'sine', 0.1);
       updateFluidVisuals();
+      renderTubes();
       updateActionPanelUI();
       updateUI();
       showModal('success',
