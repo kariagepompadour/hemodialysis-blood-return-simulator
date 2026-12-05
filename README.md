@@ -34,13 +34,14 @@ Designed around **manual saline-displacement rinseback** to build foundational u
 
 1. **Manual Saline-Displacement Rinseback Focus + Auto Rinseback Mode**
    - **Manual Rinseback (Default):** Using the substitution line (a saline bag, or dialysate in online mode), step through arterial-side displacement and dialyzer/venous-side displacement with pump ON/OFF (`Spacebar`) and clamp states.
-   - **Auto Rinseback Mode:** Experience automated rinseback sequences while verifying required clamp states and fluid supply.
+   - **Auto Rinseback Mode:** Experience automated rinseback sequences while verifying required clamp states and fluid supply. The console holds the pump stopped while the A-side returns by gravity, then runs the pump to return the V-side once the Arterial clamp is shut.
 2. **"💡 Lecture" Button (Next-Step Spotlight)**
    - Whenever a trainee is unsure what to click next, toggling **"💡 Lecture"** highlights the exact next clamp, pump control, or termination button with a blinking ring and explains why.
 3. **Guideline-Aligned Termination, Hemostasis & Infection Control**
    - **Hand Hygiene & PPE:** Emphasizes hand hygiene before and after procedures, wearing fresh disposable gloves (plus gown/apron, mask, eye protection as indicated), and immediate glove disposal followed by hand hygiene.
    - **Decannulation & Hemostasis:** Covers pump stop, clamp closure, safe decannulation sequence, and thrill-preserving compression followed by gradual release and hemostasis check.
    - **Sealed Disposal & No Recapping:** Disposes used needles directly into a puncture-resistant container without recapping, seals used dialyzer/tubing as a closed circuit for infectious waste, and performs hand hygiene right after removing gloves.
+   - **Step Order:** ① Decannulate → ② Sharps right away → ③ Hemostasis → ④ Seal & dispose circuit → ⑤ Gloves & hand hygiene. Skipping ahead shows which step to do first.
 4. **Bilingual Interface (`EN / JP`) & Responsive Layout**
    - Works across desktop landscape and mobile portrait viewports with instant language switching.
 
