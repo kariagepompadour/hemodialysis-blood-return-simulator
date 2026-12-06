@@ -49,6 +49,14 @@ Designed around **manual saline-displacement rinseback** to build foundational u
 
 ---
 
+## 💡 Tips: How Rinseback Is Done & Cleaning Markers
+
+The same tips appear on the rinseback-complete and cleaning screens.
+
+- As a teaching tool, this app's manual rinseback follows the dialyzer package insert (Nikkiso FDZ): flush the Y-port toward the pump → A-side by gravity → V-side by the pump.
+- Real practice varies a lot with the circuit and console. Some units leave it to the console's auto rinseback (e.g. D-FAS); others disconnect the A-side and return through a branch of the priming line. The reasons given for each step also vary, so follow your product's insert and your unit's manual.
+- Some units mark cleaning at a glance, e.g. leaving the pump covers open until cleaned, or using the syringe-pump plunger position.
+
 ## Related Educational Tools
 - **Companion Setup & Priming Simulator:** [hemodialysis-setup-simulator](https://github.com/kariagepompadour/hemodialysis-setup-simulator) ([live demo](https://kariagepompadour.github.io/hemodialysis-setup-simulator/))
 - **[Virtual Anesthesia Machine — B. Braun Diapact CRRT Simulation (University of Florida)](https://vam.anest.ufl.edu/simulations/dialysissimulation.php)**

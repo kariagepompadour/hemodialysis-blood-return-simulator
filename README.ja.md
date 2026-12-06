@@ -51,6 +51,14 @@ English: [README.md](README.md)
 
 ---
 
+## 💡 豆知識：返血のやり方と清拭の目印
+
+返血完了の画面と清拭の画面にも、同じ内容を載せています。
+
+- このアプリは手順を教える教材なので、手動返血はダイアライザ添付文書（日機装FDZ）の手順に合わせています（T字部をポンプ側へ洗う → A側を落差で → V側をポンプで）。
+- 実際のやり方は、回路や装置によってかなり違います。装置の自動返血（D-FASなど）にまかせる施設や、A側を抜いてプライミングラインの分岐（ヒゲライン）につないで返す施設もあります。それぞれの手順に付いている理由も施設ごとにさまざまなので、実際は使う製品の添付文書と施設のマニュアルに従います。
+- 清拭が済んだかを一目で分かるよう、ポンプのフタを開けておいて清拭後に閉める、シリンジポンプの押し子の位置で示す、など目印を決めている施設もあります。
+
 ## 参考・関連シミュレーター
 - **回路組み・プライミング前作:** [hemodialysis-setup-simulator](https://github.com/kariagepompadour/hemodialysis-setup-simulator)（[公開デモ](https://kariagepompadour.github.io/hemodialysis-setup-simulator/)）
 - **[Virtual Anesthesia Machine — B. Braun Diapact CRRT Simulation（フロリダ大学）](https://vam.anest.ufl.edu/simulations/dialysissimulation.php)**

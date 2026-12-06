@@ -513,7 +513,7 @@
 <script>
   // ===== 版番号と、開いたときの最新版チェック =====
   // アプリを直したら、この版番号を必ず上げる（例 2026-12-06a → 2026-12-06b）
-  const APP_VERSION = '2026-12-06h';
+  const APP_VERSION = '2026-12-06i';
   (function checkForNewerVersion() {
     document.addEventListener('DOMContentLoaded', () => {
       const lbl = document.getElementById('app-version-label');
@@ -1299,12 +1299,28 @@
              <ul>
                <li><strong>返血中の観察：</strong> 患者さんの一般状態・穿刺部・回路内の残血や気泡に異常がないことを確認します。</li>
                <li><strong>次の操作：</strong> 返血ラインのクランプを閉じたうえで、下部パネルの<strong>「① 動・静脈 抜針」</strong>から終了・感染対策を進めてください。</li>
-             </ul>`,
+             </ul>
+             <div style="margin-top:10px;padding:8px 10px;border:1px solid #fbbf24;border-radius:8px;background:rgba(251,191,36,0.08)">
+               <p style="margin:0 0 4px"><strong>💡 豆知識：返血のやり方</strong></p>
+               <ul style="margin:0">
+                 <li>このアプリは手順を教える教材なので、手動返血はダイアライザ添付文書（日機装FDZ）の手順に合わせています（T字部をポンプ側へ洗う → A側を落差で → V側をポンプで）。</li>
+                 <li>実際のやり方は、回路や装置によってかなり違います。装置の自動返血（D-FASなど）にまかせる施設や、A側を抜いてプライミングラインの分岐（ヒゲライン）につないで返す施設もあります。</li>
+                 <li>それぞれの手順に付いている理由も、施設ごとにさまざまです。実際は、使う製品の添付文書と施設のマニュアルに従います。</li>
+               </ul>
+             </div>`,
             `<p>Blood in the circuit has been displaced with ${fluidSource === 'saline' ? 'saline' : 'dialysate (online substitution fluid)'} without air intrusion.</p>
              <ul>
                <li><strong>Monitoring:</strong> Verify patient condition, puncture sites, and absence of residual blood or air.</li>
                <li><strong>Next Step:</strong> Close clamps, then proceed through <strong>① Decannulation</strong> in the bottom panel.</li>
-             </ul>`)
+             </ul>
+             <div style="margin-top:10px;padding:8px 10px;border:1px solid #fbbf24;border-radius:8px;background:rgba(251,191,36,0.08)">
+               <p style="margin:0 0 4px"><strong>💡 Tip: how rinseback is done</strong></p>
+               <ul style="margin:0">
+                 <li>As a teaching tool, this app's manual rinseback follows the dialyzer package insert (Nikkiso FDZ): flush the Y-port toward the pump → A-side by gravity → V-side by the pump.</li>
+                 <li>Real practice varies a lot with the circuit and console. Some units leave it to the console's auto rinseback (e.g. D-FAS); others disconnect the A-side and return through a branch of the priming line.</li>
+                 <li>The reasons given for each step also vary between units. In practice, follow your product's insert and your unit's manual.</li>
+               </ul>
+             </div>`)
           );
   }
 
@@ -1816,7 +1832,8 @@
              <li><strong>0.05〜0.1％（500〜1,000ppm）次亜塩素酸ナトリウム</strong>などの中水準消毒薬で清拭消毒し、金属部はそのあと水拭き</li>
            </ul>
            <p>装置外装やベッド周辺の環境表面は、HBV・HCVの伝播に関わることがあります。HBVに対しては、アルコールは必要な接触時間が長く（2分以上）現実的でないため、塩素系が最も適しています。</p>
-           <p>床や壁には消毒薬は不要で、埃が目立たない程度の清掃でかまいません。</p>`,
+           <p>床や壁には消毒薬は不要で、埃が目立たない程度の清掃でかまいません。</p>
+           <p>💡 清拭が済んだかを一目で分かるよう、ポンプのフタを開けておいて清拭後に閉める、シリンジポンプの押し子の位置で示す、など目印を決めている施設もあります。</p>`,
           `<p>After each session, the <strong>bed rails, over-bed table, chair and the console exterior</strong> were wiped and disinfected (wearing gloves).</p>
            <ul>
              <li>Remove visible blood first with paper towels</li>
@@ -1824,7 +1841,8 @@
              <li>Disinfect with an intermediate-level agent such as <strong>0.05–0.1% (500–1,000 ppm) sodium hypochlorite</strong>, then wipe metal parts with water</li>
            </ul>
            <p>Console and bedside surfaces can be involved in HBV/HCV transmission. Alcohol needs a long contact time (2+ min) against HBV, so chlorine-based agents are the most suitable.</p>
-           <p>Floors and walls need no disinfectant; routine cleaning is enough.</p>`)
+           <p>Floors and walls need no disinfectant; routine cleaning is enough.</p>
+           <p>💡 Some units mark cleaning at a glance, e.g. leaving the pump covers open until cleaned, or using the syringe-pump plunger position.</p>`)
       );
       return;
     }
