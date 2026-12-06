@@ -287,6 +287,10 @@
         </g>
 
         <!-- ポンプ 運転/停止 ボタン -->
+        <g id="end-dialysis-btn" class="manual-pump-btn" transform="translate(120, 106)" onclick="endDialysis()">
+          <rect id="end-dialysis-bg" x="0" y="0" width="104" height="26" rx="6" fill="#7f1d1d" stroke="#f87171" stroke-width="1.5"/>
+          <text id="end-dialysis-txt" x="52" y="16.5" fill="#fff" font-size="9.2" font-weight="bold" text-anchor="middle">■ 透析終了</text>
+        </g>
         <g id="manual-pump-btn" class="manual-pump-btn" transform="translate(120, 140)" onclick="toggleManualPump()">
           <rect id="manual-pump-bg" x="0" y="0" width="104" height="26" rx="6" fill="#065f46" stroke="#34d399" stroke-width="1.5"/>
           <circle id="manual-pump-led" cx="13" cy="13" r="4.5" fill="#34d399"/>
@@ -355,34 +359,29 @@
           <text id="lbl-clamp-panel" x="167" y="14" fill="#fbbf24" font-size="9.2" font-weight="bold" text-anchor="middle">クランプ・鉗子開閉操作 (タップ切替)</text>
 
           <g class="clamp-btn" transform="translate(6, 22)" onclick="toggleClamp('fluid')">
-            <rect id="clamp-fluid-bg" x="0" y="0" width="60" height="36" rx="5" fill="#991b1b" stroke="#f87171"/>
-            <text id="lbl-c-fluid" x="30" y="13" fill="#cbd5e1" font-size="6.8" text-anchor="middle">補液/生食</text>
-            <text id="clamp-fluid-txt" x="30" y="28" fill="#fff" font-size="9.5" font-weight="bold" text-anchor="middle">閉</text>
+            <rect id="clamp-fluid-bg" x="0" y="0" width="76" height="36" rx="5" fill="#991b1b" stroke="#f87171"/>
+            <text id="lbl-c-fluid" x="38" y="13" fill="#cbd5e1" font-size="6.8" text-anchor="middle">補液/生食</text>
+            <text id="clamp-fluid-txt" x="38" y="28" fill="#fff" font-size="9.5" font-weight="bold" text-anchor="middle">閉</text>
           </g>
 
-          <g class="clamp-btn" transform="translate(71, 22)" onclick="toggleClamp('a')">
-            <rect id="clamp-a-bg" x="0" y="0" width="60" height="36" rx="5" fill="#065f46" stroke="#34d399"/>
-            <text id="lbl-c-a" x="30" y="13" fill="#cbd5e1" font-size="6.8" text-anchor="middle">A側(脱血)</text>
-            <text id="clamp-a-txt" x="30" y="28" fill="#fff" font-size="9.5" font-weight="bold" text-anchor="middle">開</text>
+          <g class="clamp-btn" transform="translate(88, 22)" onclick="toggleClamp('a')">
+            <rect id="clamp-a-bg" x="0" y="0" width="76" height="36" rx="5" fill="#065f46" stroke="#34d399"/>
+            <text id="lbl-c-a" x="38" y="13" fill="#cbd5e1" font-size="6.8" text-anchor="middle">A側(脱血)</text>
+            <text id="clamp-a-txt" x="38" y="28" fill="#fff" font-size="9.5" font-weight="bold" text-anchor="middle">開</text>
           </g>
 
-          <g class="clamp-btn" transform="translate(136, 22)" onclick="toggleClamp('aout')">
-            <rect id="clamp-aout-bg" x="0" y="0" width="62" height="36" rx="5" fill="#065f46" stroke="#34d399"/>
-            <text id="lbl-c-aout" x="31" y="13" fill="#fde047" font-size="6.8" text-anchor="middle">Aチャン出口</text>
-            <text id="clamp-aout-txt" x="31" y="28" fill="#fff" font-size="9.5" font-weight="bold" text-anchor="middle">開</text>
+          <g class="clamp-btn" transform="translate(170, 22)" onclick="toggleClamp('aout')">
+            <rect id="clamp-aout-bg" x="0" y="0" width="76" height="36" rx="5" fill="#065f46" stroke="#34d399"/>
+            <text id="lbl-c-aout" x="38" y="13" fill="#fde047" font-size="6.8" text-anchor="middle">Aチャン出口</text>
+            <text id="clamp-aout-txt" x="38" y="28" fill="#fff" font-size="9.5" font-weight="bold" text-anchor="middle">開</text>
           </g>
 
-          <g class="clamp-btn" transform="translate(203, 22)" onclick="toggleClamp('v')">
-            <rect id="clamp-v-bg" x="0" y="0" width="60" height="36" rx="5" fill="#065f46" stroke="#34d399"/>
-            <text id="lbl-c-v" x="30" y="13" fill="#cbd5e1" font-size="6.8" text-anchor="middle">V側(返血)</text>
-            <text id="clamp-v-txt" x="30" y="28" fill="#fff" font-size="9.5" font-weight="bold" text-anchor="middle">開</text>
+          <g class="clamp-btn" transform="translate(252, 22)" onclick="toggleClamp('v')">
+            <rect id="clamp-v-bg" x="0" y="0" width="76" height="36" rx="5" fill="#065f46" stroke="#34d399"/>
+            <text id="lbl-c-v" x="38" y="13" fill="#cbd5e1" font-size="6.8" text-anchor="middle">V側(返血)</text>
+            <text id="clamp-v-txt" x="38" y="28" fill="#fff" font-size="9.5" font-weight="bold" text-anchor="middle">開</text>
           </g>
 
-          <g class="clamp-btn" transform="translate(268, 22)" onclick="toggleClamp('dial')">
-            <rect id="clamp-dial-bg" x="0" y="0" width="60" height="36" rx="5" fill="#065f46" stroke="#34d399"/>
-            <text id="lbl-c-dial" x="30" y="13" fill="#93c5fd" font-size="6.8" text-anchor="middle">透析液ライン</text>
-            <text id="clamp-dial-txt" x="30" y="28" fill="#fff" font-size="9.5" font-weight="bold" text-anchor="middle">開</text>
-          </g>
         </g>
 
         <g id="guide-layer" pointer-events="none"></g>
@@ -497,7 +496,7 @@
 <script>
   // ===== 版番号と、開いたときの最新版チェック =====
   // アプリを直したら、この版番号を必ず上げる（例 2026-12-06a → 2026-12-06b）
-  const APP_VERSION = '2026-12-06b';
+  const APP_VERSION = '2026-12-06c';
   (function checkForNewerVersion() {
     document.addEventListener('DOMContentLoaded', () => {
       const lbl = document.getElementById('app-version-label');
@@ -537,6 +536,7 @@
   // 返血・終了進行状態
   let manualPumpRunning = true;    // 透析終了直前は血液ポンプ運転中
   let rinsebackStarted = false;
+  let dialysisEnded = false;       // 装置で「透析終了」（透析液・除水を停止）したか
   let rinsebackComplete = false;
   let rinseProgress = 0;           // 0〜100%（0〜50%: A側置換、50〜100%: 透析器〜V側置換）
   let decannulated = false;
@@ -573,7 +573,7 @@
       text = [
       `返血・抜針・止血シミュレーター v${APP_VERSION}`,
       `方式: ${returnMode === 'auto' ? '自動返血' : '手動返血'} / ${fluidSource === 'saline' ? '生食' : 'オンライン'} / 言語: ${currentLang}`,
-      `進行: 返血 ${rinseProgress}%（開始=${rinsebackStarted ? '済' : '未'} 完了=${rinsebackComplete ? '済' : '未'}）`,
+      `進行: 透析終了=${dialysisEnded ? '済' : '未'} 返血 ${rinseProgress}%（開始=${rinsebackStarted ? '済' : '未'} 完了=${rinsebackComplete ? '済' : '未'}）`,
       `終了手順: 抜針=${decannulated ? '済' : '未'} 針廃棄=${needleDisposed ? '済' : '未'} 止血=${hemostasisDone ? '済' : '未'} 回路廃棄=${circuitDisposed ? '済' : '未'} 手指衛生=${handHygieneDone ? '済' : '未'}`,
       `ポンプ: ${manualPumpRunning ? '運転' : '停止'}  クランプ: ${Object.entries(clamps).map(([k, v]) => k + '=' + (v ? '開' : '閉')).join(' ')}`,
       `レクチャー: ${lectureActive ? 'ON' : 'OFF'}`,
@@ -699,6 +699,13 @@
 
   // 現在の状態から「次にどこをクリックすればよいか」を1つ判定
   function getNextLectureStep() {
+    if (!rinsebackComplete && returnMode === 'manual' && !dialysisEnded) {
+      return {
+        svgEl: document.getElementById('end-dialysis-bg'), pad: 12,
+        msg: t('💡 レクチャー: 返血の前に、装置の「■ 透析終了」を押して透析液の流れと除水を止めてください',
+               '💡 Lecture: Before rinseback, press "■ End HD" on the console to stop dialysate flow and ultrafiltration.')
+      };
+    }
     if (!rinsebackComplete) {
       if (returnMode === 'auto') {
         if (!clamps.fluid) {
@@ -1000,8 +1007,32 @@
     }
   }
 
+  function endDialysis() {
+    if (isAnimating || dialysisEnded) return;
+    dialysisEnded = true;
+    playTone(560, 'sine', 0.12);
+    updateEndDialysisButton();
+    renderTubes();
+    updateUI();
+  }
+  function updateEndDialysisButton() {
+    document.getElementById('end-dialysis-bg').setAttribute('fill', dialysisEnded ? '#334155' : '#7f1d1d');
+    document.getElementById('end-dialysis-bg').setAttribute('stroke', dialysisEnded ? '#64748b' : '#f87171');
+    document.getElementById('end-dialysis-txt').textContent = dialysisEnded ? t('✔ 透析終了済', '✔ HD Ended') : t('■ 透析終了', '■ End HD');
+  }
+  // 手動返血は、装置で透析を終了してから始める
+  function needEndDialysisFirst() {
+    if (returnMode !== 'manual' || dialysisEnded || rinsebackStarted) return false;
+    playTone(220, 'sawtooth', 0.2);
+    showModal('error', t('⚠️ まず「透析終了」', '⚠️ End Dialysis First'),
+      t('<p>返血の前に、装置の<strong>「■ 透析終了」</strong>で透析液の流れと除水を止めてください。</p><p>そのあとで、血液ポンプを停止し、補液を開けて返血を始めます。</p>',
+        '<p>Before rinseback, press <strong>"■ End HD"</strong> on the console to stop dialysate flow and ultrafiltration.</p><p>Then stop the blood pump and open the saline/substitution line to begin rinseback.</p>'));
+    return true;
+  }
+
   function toggleManualPump() {
     if (isAnimating || rinsebackComplete) return;
+    if (manualPumpRunning && needEndDialysisFirst()) return;
     manualPumpRunning = !manualPumpRunning;
     playTone(manualPumpRunning ? 680 : 400, 'sine', 0.08);
     updateFluidVisuals();
@@ -1011,6 +1042,7 @@
 
   function toggleClamp(key) {
     if (isAnimating || decannulated) return;
+    if (key === 'fluid' && !clamps.fluid && needEndDialysisFirst()) return;
     clamps[key] = !clamps[key];
     playTone(clamps[key] ? 680 : 420, 'triangle', 0.07);
     updateClampUI();
@@ -1026,7 +1058,7 @@
       ['a', 'clamp-a-bg', 'clamp-a-txt'],
       ['aout', 'clamp-aout-bg', 'clamp-aout-txt'],
       ['v', 'clamp-v-bg', 'clamp-v-txt'],
-      ['dial', 'clamp-dial-bg', 'clamp-dial-txt']
+
     ];
     map.forEach(([k, bgId, txtId]) => {
       const isOpen = clamps[k];
@@ -1081,6 +1113,7 @@
   function rinseFlowPhase() {
     if (rinsebackComplete || decannulated || !clamps.fluid) return null;
     if (returnMode === 'auto' && !rinsebackStarted) return null;
+    if (!dialysisEnded) return null;
     // A側は手動・自動とも落差で返す（止まったポンプが回路を閉じるので、補液はA側＝患者側へ流れる）
     if (rinseProgress < 50) return (clamps.a && !manualPumpRunning) ? 'A' : null;
     return (!clamps.a && clamps.aout && clamps.v && manualPumpRunning) ? 'V' : null;
@@ -1295,17 +1328,17 @@
       {
         p1: getPortCenter('dialysate_in'),
         p2: getPortCenter('dia_fluid_v_side'),
-        color: clamps.dial ? '#38bdf8' : '#3b82f6',
-        anim: clamps.dial && !decannulated ? 'flowing-saline' : '',
+        color: '#38bdf8',
+        anim: !dialysisEnded ? 'flowing-saline' : '',
         role: 'dialysate',
-        clampKey: 'dial',
+        clampKey: null,
         tPos: 0.45
       },
       {
         p1: getPortCenter('dia_fluid_a_side'),
         p2: getPortCenter('dialysate_out'),
-        color: clamps.dial ? '#38bdf8' : '#ef4444',
-        anim: clamps.dial && !decannulated ? 'flowing-saline' : '',
+        color: '#38bdf8',
+        anim: !dialysisEnded ? 'flowing-saline' : '',
         role: 'dialysate',
         clampKey: null,
         tPos: 0.5
@@ -1401,6 +1434,8 @@
       showModal('error', t('🚨 自動返血 開始確認', '🚨 Auto Rinseback Check'), `<ul>${errors.map(e => `<li>${e}</li>`).join('')}</ul>`);
       return;
     }
+    dialysisEnded = true;        // 自動返血を始めると、装置が透析（透析液・除水）も終了する
+    updateEndDialysisButton();
     manualPumpRunning = false;   // 装置がポンプを止め、まずA側を落差で返す
     autoVStarted = false;
     rinsebackStarted = true;
@@ -1413,8 +1448,12 @@
 
   function checkManualRinsebackProgress() {
     const errors = [];
+    if (!dialysisEnded) {
+      errors.push(t('・【まず最初に】装置の「■ 透析終了」で、透析液の流れと除水を止めてください。',
+                    '• [First] Press "■ End HD" on the console to stop dialysate flow and ultrafiltration.'));
+    }
     if (rinseProgress < 50 && manualPumpRunning) {
-      errors.push(tf('・【まず最初に】血液ポンプを「停止中」にしてください（A側の生食置換はポンプを止めて行います）。',
+      errors.push(tf('・【次に】血液ポンプを「停止中」にしてください（A側の生食置換はポンプを止めて行います）。',
                     '• [First] STOP the blood pump (arterial-side saline displacement is done with the pump stopped).'));
     }
     if (!clamps.fluid) {
@@ -1733,12 +1772,18 @@
       mainBtn.textContent = returnMode === 'manual' ? t('▶ 返血手順を確認', '▶ Check Rinseback') : t('▶ 自動返血スタート', '▶ Start Auto Rinseback');
       mainBtn.className = returnMode === 'manual' ? 'action-btn btn-step' : 'action-btn btn-auto';
       msg.textContent = returnMode === 'manual'
-        ? tf('STEP1: まずポンプを停止し、補液(生食/置換)を開けてA側を生食置換→次にA側「閉」・ポンプ運転でV側を生食置換します',
-            'STEP 1: Stop the pump and open Saline/Sub to rinse the A-side, then shut the A-side and run the pump to rinse the V-side.')
+        ? (dialysisEnded
+          ? tf('STEP1: 透析終了済み。ポンプを停止し、補液(生食/置換)を開けてA側を生食置換→次にA側「閉」・ポンプ運転でV側を生食置換します',
+               'STEP 1: HD ended. Stop the pump and open Saline/Sub to rinse the A-side, then shut the A-side and run the pump to rinse the V-side.')
+          : tf('STEP1: まず装置の「■ 透析終了」で透析液・除水を止め、次にポンプを停止→補液(生食/置換)を開けてA側を生食置換→A側「閉」・ポンプ運転でV側を生食置換します',
+               'STEP 1: First press "■ End HD" to stop dialysate & UF, then stop the pump, open Saline/Sub to rinse the A-side, shut the A-side and run the pump for the V-side.'))
         : tf('STEP1: 補液(生食/置換)・A側・Aチャン出口・V側が「開」であることを確認し、「▶ 自動返血スタート」を押してください（装置がA側は落差、V側はポンプで返血します）',
             'STEP 1: Verify Saline/Sub, Arterial, A-Outlet and Venous are OPEN, then click "▶ Start Auto Rinseback" (A-side by gravity, V-side by pump).');
-      lcdTitle.textContent = t('治療終了・返血準備', 'End HD / Rinseback Prep');
-      if (returnMode === 'manual' && manualPumpRunning) {
+      lcdTitle.textContent = dialysisEnded || returnMode === 'auto' ? t('治療終了・返血準備', 'End HD / Rinseback Prep') : t('透析中（治療時間終了）', 'HD Running (Time Up)');
+      if (returnMode === 'manual' && !dialysisEnded) {
+        lcdSub.textContent = t('「■ 透析終了」を押して', 'Press "■ End HD" to stop');
+        lcdSub2.textContent = t('透析液・除水を止める', 'dialysate flow & UF');
+      } else if (returnMode === 'manual' && manualPumpRunning) {
         lcdSub.textContent = t('まずポンプを「停止」', 'First STOP the pump');
         lcdSub2.textContent = tf('次に補液クランプを「開」', 'then OPEN Saline/Sub');
       } else {
@@ -1808,7 +1853,9 @@
 
     guideLayer.innerHTML = '';
     if (showGuide && !lectureActive && !rinsebackComplete) {
-      if (returnMode === 'manual' && rinseProgress < 50 && manualPumpRunning) {
+      if (returnMode === 'manual' && !dialysisEnded) {
+        guideLayer.innerHTML = '<rect x="116" y="102" width="112" height="34" rx="7" fill="none" stroke="#38bdf8" stroke-width="3" class="guide-highlight"/>';
+      } else if (returnMode === 'manual' && rinseProgress < 50 && manualPumpRunning) {
         guideLayer.innerHTML = '<rect x="116" y="136" width="112" height="34" rx="7" fill="none" stroke="#38bdf8" stroke-width="3" class="guide-highlight"/>';
       } else if (!clamps.fluid) {
         guideLayer.innerHTML = '<rect x="86" y="354" width="60" height="36" rx="5" fill="none" stroke="#38bdf8" stroke-width="3" class="guide-highlight"/>';
@@ -1866,11 +1913,11 @@
     document.getElementById('lbl-dout').textContent = t('透析液 OUT', 'Dial. OUT');
 
     document.getElementById('lbl-clamp-panel').textContent = t('クランプ・鉗子開閉操作 (タップ切替)', 'Clamps & Forceps Control (Tap to Toggle)');
+    updateEndDialysisButton();
     document.getElementById('lbl-c-fluid').textContent = tf('補液/生食', 'Saline/Sub');
     document.getElementById('lbl-c-a').textContent = t('A側(脱血)', 'Arterial');
     document.getElementById('lbl-c-aout').textContent = t('Aチャン出口', 'A-Outlet');
     document.getElementById('lbl-c-v').textContent = t('V側(返血)', 'Venous');
-    document.getElementById('lbl-c-dial').textContent = t('透析液ライン', 'Dialysate');
 
     document.getElementById('lbl-mon-title').textContent = t('返血・終了モニタ', 'Rinseback Monitor');
     document.getElementById('lbl-mon-1').textContent = tf('1. A側(動脈側) 生食置換', '1. A-Side Displacement');
@@ -1938,7 +1985,7 @@
     });
 
     // 縦向きはSVG全体が縮むので、操作盤の文字だけ大きくする
-    ['fluid', 'a', 'aout', 'v', 'dial'].forEach(k => {
+    ['fluid', 'a', 'aout', 'v'].forEach(k => {
       document.getElementById(`lbl-c-${k}`).setAttribute('font-size', portrait ? '8.6' : '6.8');
       document.getElementById(`clamp-${k}-txt`).setAttribute('font-size', portrait ? '12' : '9.5');
       document.getElementById(`lbl-c-${k}`).setAttribute('y', portrait ? '13.5' : '13');
@@ -2030,6 +2077,7 @@
     clamps.aout = true;
     clamps.v = true;
     clamps.dial = true;
+    dialysisEnded = false;
 
     document.getElementById('needle-a-box').setAttribute('fill', '#fee2e2');
     document.getElementById('needle-v-box').setAttribute('fill', '#dbeafe');
