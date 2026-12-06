@@ -479,11 +479,18 @@
         <text id="act-st-4" x="83" y="64" fill="#94a3b8" font-size="9" font-weight="bold" text-anchor="middle">待機中</text>
       </g>
 
-      <g id="act-btn-5" class="term-action-btn" transform="translate(887, 488)" onclick="performTerminationAction('hand_hygiene')">
+      <g id="act-btn-5" class="term-action-btn" transform="translate(887, 488)" onclick="performTerminationAction('env_clean')">
         <rect id="act-bg-5" x="0" y="0" width="166" height="82" rx="8" fill="#0f172a" stroke="#475569" stroke-width="1.5"/>
-        <text id="act-t-5" x="83" y="24" fill="#fde047" font-size="10.5" font-weight="bold" text-anchor="middle">⑤ 手袋廃棄・手指衛生</text>
-        <text id="act-s-5" x="83" y="42" fill="#cbd5e1" font-size="8.2" text-anchor="middle">手袋を直ちに外し廃棄→手指消毒</text>
+        <text id="act-t-5" x="83" y="24" fill="#86efac" font-size="10.5" font-weight="bold" text-anchor="middle">⑤ ベッド周囲・装置の清拭消毒</text>
+        <text id="act-s-5" x="83" y="42" fill="#cbd5e1" font-size="8.2" text-anchor="middle">血液除去→洗浄→消毒（毎回）</text>
         <text id="act-st-5" x="83" y="64" fill="#94a3b8" font-size="9" font-weight="bold" text-anchor="middle">待機中</text>
+      </g>
+
+      <g id="act-btn-6" class="term-action-btn" transform="translate(887, 488)" onclick="performTerminationAction('hand_hygiene')">
+        <rect id="act-bg-6" x="0" y="0" width="166" height="82" rx="8" fill="#0f172a" stroke="#475569" stroke-width="1.5"/>
+        <text id="act-t-6" x="83" y="24" fill="#fde047" font-size="10.5" font-weight="bold" text-anchor="middle">⑥ 手袋廃棄・手指衛生</text>
+        <text id="act-s-6" x="83" y="42" fill="#cbd5e1" font-size="8.2" text-anchor="middle">手袋を直ちに外し廃棄→手指消毒</text>
+        <text id="act-st-6" x="83" y="64" fill="#94a3b8" font-size="9" font-weight="bold" text-anchor="middle">待機中</text>
       </g>
     </g>
 
@@ -506,7 +513,7 @@
 <script>
   // ===== 版番号と、開いたときの最新版チェック =====
   // アプリを直したら、この版番号を必ず上げる（例 2026-12-06a → 2026-12-06b）
-  const APP_VERSION = '2026-12-06f';
+  const APP_VERSION = '2026-12-06g';
   (function checkForNewerVersion() {
     document.addEventListener('DOMContentLoaded', () => {
       const lbl = document.getElementById('app-version-label');
@@ -554,6 +561,8 @@
   let hemostasisDone = false;
   let needleDisposed = false;
   let circuitDisposed = false;
+  let envCleaned = false;            // ベッド周囲・装置外装の清拭消毒（感染予防GL 第3章Ⅲ）
+  let junctionFlush = 0, junctionFlushed = false;   // 手動返血の最初：T字部（補液の合流部）をポンプ側へ洗う
   let handHygieneDone = false;
   let terminationComplete = false;
 
@@ -585,7 +594,7 @@
       `返血・抜針・止血シミュレーター v${APP_VERSION}`,
       `方式: ${returnMode === 'auto' ? '自動返血' : '手動返血'} / ${fluidSource === 'saline' ? '生食' : 'オンライン'} / 言語: ${currentLang}`,
       `進行: 透析終了=${dialysisEnded ? '済' : '未'} 返血 ${rinseProgress}%（開始=${rinsebackStarted ? '済' : '未'} 完了=${rinsebackComplete ? '済' : '未'}）`,
-      `終了手順: 抜針=${decannulated ? '済' : '未'} 針廃棄=${needleDisposed ? '済' : '未'} 止血=${hemostasisDone ? '済' : '未'} 回路廃棄=${circuitDisposed ? '済' : '未'} 手指衛生=${handHygieneDone ? '済' : '未'}`,
+      `終了手順: 抜針=${decannulated ? '済' : '未'} 針廃棄=${needleDisposed ? '済' : '未'} 止血=${hemostasisDone ? '済' : '未'} 回路廃棄=${circuitDisposed ? '済' : '未'} 清拭=${envCleaned ? '済' : '未'} 手指衛生=${handHygieneDone ? '済' : '未'} T字部=${junctionFlushed ? '済' : '未'}`,
       `ポンプ: ${manualPumpRunning ? '運転' : '停止'}  クランプ: ${Object.entries(clamps).map(([k, v]) => k + '=' + (v ? '開' : '閉')).join(' ')}`,
       `レクチャー: ${lectureActive ? 'ON' : 'OFF'}`,
       `表示中の案内: ${(statusEl ? statusEl.textContent : '').trim().slice(0, 180)}`,
@@ -812,20 +821,35 @@
                  '💡 Lecture: Auto rinseback in progress. Observe patient condition, puncture sites, and air safety.')
         };
       } else {
-        // 手動生食置換返血：A側置換の前にまずポンプを止める
-        if (rinseProgress < 50 && manualPumpRunning) {
-          return {
-            svgEl: document.getElementById('manual-pump-bg'), pad: 14,
-            msg: t('💡 レクチャー(1/4): 返血を始める前に「ポンプ: 運転中」をタップして「停止中」にしてください',
-                   '💡 Lecture (1/4): Tap "Pump: RUNNING" to STOP the pump before starting rinseback.')
-          };
+        // 手動生食置換返血：①ポンプは回したまま補液を開け、T字部をポンプ側へ洗う → ②ポンプ停止でA側を落差で返す
+        if (!junctionFlushed) {
+          if (!clamps.aout) {
+            return { svgEl: document.getElementById('clamp-aout-bg'), pad: 12,
+              msg: t('💡 レクチャー(1/4): 返血の流れを通すため「Aチャン出口」鉗子を「開」にしてください', '💡 Lecture (1/4): OPEN the "A-Outlet" forceps so the flow can pass.') };
+          }
+          if (!clamps.v) {
+            return { svgEl: document.getElementById('clamp-v-bg'), pad: 12,
+              msg: t('💡 レクチャー(1/4): 「V側(返血)」クランプを「開」にしてください', '💡 Lecture (1/4): OPEN the "Venous" clamp.') };
+          }
+          if (!manualPumpRunning) {
+            return { svgEl: document.getElementById('manual-pump-bg'), pad: 14,
+              msg: t('💡 レクチャー(1/4): T字部（補液の合流部）を洗うため、ポンプは回したままにします。「ポンプ: 停止中」をタップして「運転中」に戻してください',
+                     '💡 Lecture (1/4): Keep the pump running to flush the Y-port. Tap "Pump: STOPPED" to RUN it again.') };
+          }
+          if (!clamps.fluid) {
+            return { svgEl: document.getElementById('clamp-fluid-bg'), pad: 12,
+              msg: tf('💡 レクチャー(1/4): 血流を下げ、ポンプは回したまま「補液/生食」クランプを「開」にします。T字部（補液の合流部）の空気・血液をポンプ側へ移し、血栓を患者側へ押し込まないようにします',
+                      '💡 Lecture (1/4): Lower the blood flow and, with the pump still running, OPEN the "Saline/Sub" clamp. Air and blood at the Y-port move toward the pump, so clots are not pushed into the patient.') };
+          }
+          return { svgEl: document.getElementById('lcd-rb-disp'), pad: 22,
+            msg: t('💡 レクチャー(1/4): T字部の空気・血液をポンプ側へ移しています。少し待ってください', '💡 Lecture (1/4): Moving air and blood at the Y-port toward the pump. Wait a moment.') };
         }
         if (!clamps.fluid) {
           return {
             svgEl: document.getElementById('clamp-fluid-bg'),
             pad: 12,
-            msg: tf('💡 レクチャー(1/4): 「補液/生食」クランプをタップして「開」にしてください',
-                   '💡 Lecture (1/4): Tap "Saline/Sub" clamp to OPEN.')
+            msg: tf('💡 レクチャー(2/4): 「補液/生食」クランプをタップして「開」に戻してください',
+                   '💡 Lecture (2/4): Tap "Saline/Sub" clamp to OPEN it again.')
           };
         }
         if (rinseProgress < 50) {
@@ -833,8 +857,8 @@
             return {
               svgEl: document.getElementById('manual-pump-bg'),
               pad: 14,
-              msg: tf('💡 レクチャー(2/4): A側(動脈側)へ生食置換するため「ポンプ: 運転中」をタップして「停止中」にしてください',
-                     '💡 Lecture (2/4): Tap "Pump: RUNNING" to STOP the pump before A-side displacement.')
+              msg: tf('💡 レクチャー(2/4): T字部の洗い流しOK。「ポンプ: 運転中」をタップして「停止中」にしてください。止まったローラーポンプが回路を閉じ、生食がA側（患者側）へ落差で流れます',
+                     '💡 Lecture (2/4): Y-port flushed. Tap "Pump: RUNNING" to STOP it: the stopped roller pump occludes the tubing and saline flows to the A-side by gravity.')
             };
           }
           if (!clamps.a) {
@@ -953,12 +977,20 @@
                '💡 Lecture: Click "④ Seal & Dispose Circuit" to discard as closed infectious waste.')
       };
     }
-    if (!handHygieneDone) {
+    if (!envCleaned) {
       return {
         svgEl: document.getElementById('act-bg-5'),
         pad: 12,
-        msg: t('💡 レクチャー: 汚染物廃棄後に下部パネルの「⑤ 手袋廃棄・手指衛生」をクリックしてください',
-               '💡 Lecture: Click "⑤ Gloves & Hand Hygiene" after discarding contaminated items.')
+        msg: t('💡 レクチャー: 手袋を外す前に、下部パネルの「⑤ ベッド周囲・装置の清拭消毒」をクリックしてください（透析終了ごとに行います）',
+               '💡 Lecture: Before removing gloves, click "⑤ Clean Bedside & Console" (done after every session).')
+      };
+    }
+    if (!handHygieneDone) {
+      return {
+        svgEl: document.getElementById('act-bg-6'),
+        pad: 12,
+        msg: t('💡 レクチャー: 片付けと清拭が済んだら、下部パネルの「⑥ 手袋廃棄・手指衛生」をクリックしてください',
+               '💡 Lecture: Click "⑥ Gloves & Hand Hygiene" after disposal and cleaning.')
       };
     }
     if (!terminationComplete) {
@@ -1065,8 +1097,8 @@
     if (returnMode !== 'manual' || dialysisEnded || rinsebackStarted) return false;
     playTone(220, 'sawtooth', 0.2);
     showBubble(document.getElementById('end-dialysis-bg'),
-      t('<strong>まず「■ 透析終了」を押します。</strong><br>透析液の流れと除水を止めてから、血液ポンプを停止し、補液を開けて返血を始めます。',
-        '<strong>Press "■ End HD" first.</strong><br>Stop dialysate flow and ultrafiltration, then stop the blood pump and open the fluid line to begin rinseback.'));
+      t('<strong>まず「■ 透析終了」を押します。</strong><br>透析液の流れと除水を止めてから、ポンプは回したまま補液を開け、T字部をポンプ側へ洗ってから返血を始めます。',
+        '<strong>Press "■ End HD" first.</strong><br>Stop dialysate flow and ultrafiltration, then open the fluid line with the pump still running to flush the Y-port toward the pump before rinseback.'));
     return true;
   }
 
@@ -1085,11 +1117,11 @@
   function toggleClamp(key) {
     if (isAnimating || decannulated) return;
     if (key === 'fluid' && !clamps.fluid && needEndDialysisFirst()) return;
-    if (key === 'fluid' && !clamps.fluid && returnMode === 'manual' && !rinsebackStarted && manualPumpRunning) {
+    if (key === 'fluid' && !clamps.fluid && returnMode === 'manual' && !junctionFlushed && !manualPumpRunning) {
       playTone(220, 'sawtooth', 0.2);
       showBubble(document.getElementById('manual-pump-bg'),
-        tf('<strong>先にポンプを「停止」してから、補液を開けます。</strong><br>止まったローラーポンプが回路を閉じるので、補液はA側（患者側）へ流れます。',
-           '<strong>STOP the pump first, then open the fluid line.</strong><br>The stopped roller pump closes the circuit, so the fluid flows to the A-side (patient).'));
+        tf('<strong>補液は、ポンプを回したまま開けます。</strong><br>血流を下げて運転を続け、T字部（補液の合流部）の空気・血液をポンプ側へ移してから、ポンプを止めてA側を返します。',
+           '<strong>Open the fluid line with the pump still running.</strong><br>Keep a low blood flow so the air and blood at the Y-port move toward the pump, then stop the pump to return the A-side.'));
       return;
     }
     clamps[key] = !clamps[key];
@@ -1177,17 +1209,23 @@
     if (rinsebackComplete || decannulated || !clamps.fluid) return null;
     if (returnMode === 'auto' && !rinsebackStarted) return null;
     if (!dialysisEnded) return null;
+    // 手動返血の最初：ポンプを回したまま補液を開け、T字部の空気・血液をポンプ側へ移す（添付文書の終了操作）
+    if (returnMode === 'manual' && !junctionFlushed) return (manualPumpRunning && clamps.aout && clamps.v) ? 'J' : null;
     // A側は手動・自動とも落差で返す（止まったポンプが回路を閉じるので、補液はA側＝患者側へ流れる）
     if (rinseProgress < 50) return (clamps.a && !manualPumpRunning) ? 'A' : null;
     return (!clamps.a && clamps.aout && clamps.v && manualPumpRunning) ? 'V' : null;
   }
   // 返血が止まっている理由（開始後のみ）。足りない操作を並べて返す
   function rinseStallItems() {
-    if (!rinsebackStarted || rinsebackComplete || decannulated || rinseFlowPhase()) return [];
+    const manualPrep = returnMode === 'manual' && dialysisEnded && clamps.fluid && !junctionFlushed;
+    if ((!rinsebackStarted && !manualPrep) || rinsebackComplete || decannulated || rinseFlowPhase()) return [];
     const need = [];
     const add = (ok, ja, en) => { if (!ok) need.push(tf(ja, en)); };
     add(clamps.fluid, '補液/生食「開」', 'Saline/Sub OPEN');
-    if (rinseProgress < 50) {
+    if (returnMode === 'manual' && !junctionFlushed) {
+      add(manualPumpRunning, 'ポンプ「運転」', 'Pump RUNNING');
+      add(clamps.aout, 'Aチャン出口「開」', 'A-Outlet OPEN'); add(clamps.v, 'V側「開」', 'Venous OPEN');
+    } else if (rinseProgress < 50) {
       if (returnMode === 'manual') add(!manualPumpRunning, 'ポンプ「停止」', 'Pump STOPPED');
       add(clamps.a, 'A側「開」', 'Arterial OPEN');
     } else {
@@ -1208,7 +1246,12 @@
 
     let stepped = false;
     const phase = rinseFlowPhase();
-    if (phase === 'A') {
+    if (phase === 'J') {
+      rinsebackStarted = true;
+      junctionFlush = Math.min(100, junctionFlush + 12);   // 約1.2秒
+      if (junctionFlush >= 100) { junctionFlushed = true; playTone(700, 'sine', 0.08); }
+      stepped = true;
+    } else if (phase === 'A') {
       if (returnMode === 'manual') rinsebackStarted = true;
       rinseProgress = Math.min(50, rinseProgress + (returnMode === 'auto' ? 6 : 5));
       stepped = true;
@@ -1300,13 +1343,16 @@
     document.getElementById('fill-bar-1').setAttribute('width', bar1W);
     document.getElementById('fill-bar-2').setAttribute('width', bar2W);
     document.getElementById('fill-bar-3').setAttribute('width', hemostasisDone ? '139' : (decannulated ? '65' : '0'));
-    document.getElementById('fill-bar-4').setAttribute('width', (needleDisposed && circuitDisposed) ? '139' : ((needleDisposed || circuitDisposed) ? '69' : '0'));
+    document.getElementById('fill-bar-4').setAttribute('width', Math.round(139 * [needleDisposed, circuitDisposed, envCleaned].filter(Boolean).length / 3));
     document.getElementById('fill-bar-5').setAttribute('width', handHygieneDone ? '139' : '0');
 
     const disp = document.getElementById('lcd-rb-disp');
     if (rinseProgress >= 100) {
       disp.textContent = tf('100% (生食済)', '100% (Saline)');
       disp.setAttribute('fill', '#38bdf8');
+    } else if (returnMode === 'manual' && rinsebackStarted && !junctionFlushed) {
+      disp.textContent = rinseFlowPhase() === 'J' ? t('T字部 洗浄中', 'Y-port flush') : t('T字部 停止中', 'Y-port paused');
+      disp.setAttribute('fill', '#fbbf24');
     } else if (rinseProgress > 0) {
       disp.textContent = `${rinseProgress}% (${rinseFlowPhase() ? t('置換中', 'Rinsing') : t('停止中', 'Paused')})`;
       disp.setAttribute('fill', '#fbbf24');
@@ -1329,6 +1375,7 @@
     const phase = rinseFlowPhase();
     const bloodActive = !rinsebackStarted && !decannulated && manualPumpRunning && clamps.a && clamps.v && clamps.aout;
     const vFlow = phase === 'V' ? 'flowing-saline' : '';
+    const pumpBlood = bloodActive || phase === 'J';   // T字部の洗い流し中も、ポンプは血液を先へ送っている
 
     const lines = [
       {
@@ -1345,7 +1392,7 @@
         p2: getPortCenter('pump_from_a'),
         color: aCleared ? '#38bdf8' : '#dc2626',
         // 線は患者→ポンプの向きに引いているので、A側置換（ポンプ側→患者）は逆向きに流す
-        anim: bloodActive ? 'flowing-blood' : (phase === 'A' ? 'flowing-saline-rev' : ''),
+        anim: (bloodActive || (phase === 'J' && clamps.a)) ? 'flowing-blood' : (phase === 'A' ? 'flowing-saline-rev' : ''),
         role: 'patient',
         clampKey: 'a',
         tPos: 0.22
@@ -1354,7 +1401,7 @@
         p1: getPortCenter('pump_to_achamber'),
         p2: getPortCenter('achamber_in'),
         color: done(58) ? '#38bdf8' : '#dc2626',
-        anim: bloodActive ? 'flowing-blood' : vFlow,
+        anim: pumpBlood ? 'flowing-blood' : vFlow,
         clampKey: null,
         tPos: 0.5
       },
@@ -1362,7 +1409,7 @@
         p1: getPortCenter('achamber_out'),
         p2: getPortCenter('dia_arterial'),
         color: done(74) ? '#38bdf8' : '#dc2626',
-        anim: bloodActive ? 'flowing-blood' : vFlow,
+        anim: pumpBlood ? 'flowing-blood' : vFlow,
         clampKey: 'aout',
         tPos: 0.35
       },
@@ -1370,7 +1417,7 @@
         p1: getPortCenter('dia_venous'),
         p2: getPortCenter('vchamber_in'),
         color: done(88) ? '#38bdf8' : '#2563eb',
-        anim: bloodActive ? 'flowing-blood' : vFlow,
+        anim: pumpBlood ? 'flowing-blood' : vFlow,
         clampKey: null,
         tPos: 0.5
       },
@@ -1378,7 +1425,7 @@
         p1: getPortCenter('vchamber_out'),
         p2: getPortCenter('shunt_v'),
         color: done(100) ? '#38bdf8' : '#2563eb',
-        anim: bloodActive ? 'flowing-blood' : vFlow,
+        anim: pumpBlood ? 'flowing-blood' : vFlow,
         role: 'patient',
         clampKey: 'v',
         tPos: 0.78
@@ -1529,20 +1576,35 @@
       errors.push(t('・【まず最初に】装置の「■ 透析終了」で、透析液の流れと除水を止めてください。',
                     '• [First] Press "■ End HD" on the console to stop dialysate flow and ultrafiltration.'));
     }
-    if (rinseProgress < 50 && manualPumpRunning) {
-      errors.push(tf('・【次に】血液ポンプを「停止中」にしてください（A側の生食置換はポンプを止めて行います）。',
-                    '• [First] STOP the blood pump (arterial-side saline displacement is done with the pump stopped).'));
-    }
-    if (!clamps.fluid) {
-      errors.push(tf('・【生食置換の基本】「補液/生食」ラインのクランプを「開」にしてください。',
-                    '• [Rinseback Setup] Open the Saline/Sub clamp.'));
-    }
-    if (rinseProgress < 50) {
+    if (!junctionFlushed) {
+      if (!manualPumpRunning) {
+        errors.push(tf('・【次に】T字部（補液の合流部）を洗うため、血流を下げて血液ポンプは「運転中」のまま補液を開けます。',
+                      '• [Next] To flush the Y-port, keep the blood pump RUNNING at a low flow while you open the fluid line.'));
+      }
+      if (!clamps.fluid) {
+        errors.push(tf('・「補液/生食」ラインのクランプを「開」にして、T字部の空気・血液をポンプ側へ移してください（血栓を患者側へ押し込まないため）。',
+                      '• OPEN the Saline/Sub clamp to move air and blood at the Y-port toward the pump (so clots are not pushed into the patient).'));
+      }
+      if (!clamps.aout) errors.push(t('・Aチャンバ出口（鉗子）を「開」にしてください。', '• OPEN the A-Chamber outlet forceps.'));
+      if (!clamps.v) errors.push(t('・V側（返血）クランプを「開」にしてください。', '• OPEN the Venous clamp.'));
+    } else if (rinseProgress < 50) {
+      if (manualPumpRunning) {
+        errors.push(tf('・T字部の洗い流しが済みました。血液ポンプを「停止中」にすると、止まったローラーポンプが回路を閉じ、生食がA側（患者側）へ落差で流れます。',
+                      '• The Y-port is flushed. STOP the blood pump: the stopped roller pump occludes the tubing and saline flows to the A-side by gravity.'));
+      }
+      if (!clamps.fluid) {
+        errors.push(tf('・【生食置換の基本】「補液/生食」ラインのクランプを「開」にしてください。',
+                      '• [Rinseback Setup] Open the Saline/Sub clamp.'));
+      }
       if (!clamps.a) {
         errors.push(tf('・A側（脱血）クランプを「開」にして生食置換ルートを通してください。',
                       '• OPEN the Arterial clamp to allow saline displacement on the A-side.'));
       }
     } else {
+      if (!clamps.fluid) {
+        errors.push(tf('・【生食置換の基本】「補液/生食」ラインのクランプを「開」にしてください。',
+                      '• [Rinseback Setup] Open the Saline/Sub clamp.'));
+      }
       if (clamps.a) {
         errors.push(tf('・A側（脱血）クランプを「閉」にして、ダイアライザ〜V側（返血）への生食置換へ切り替えてください。',
                       '• CLOSE the Arterial clamp to switch displacement to the dialyzer and Venous line.'));
@@ -1573,10 +1635,10 @@
     }
   }
 
-  const TERM_ORDER = ['decannulate', 'needle_waste', 'hemostasis', 'circuit_waste', 'hand_hygiene'];
+  const TERM_ORDER = ['decannulate', 'needle_waste', 'hemostasis', 'circuit_waste', 'env_clean', 'hand_hygiene'];
   function termDone(a) {
     return { decannulate: decannulated, needle_waste: needleDisposed, hemostasis: hemostasisDone,
-             circuit_waste: circuitDisposed, hand_hygiene: handHygieneDone }[a];
+             circuit_waste: circuitDisposed, env_clean: envCleaned, hand_hygiene: handHygieneDone }[a];
   }
   function termLabel(a) {
     return {
@@ -1584,7 +1646,8 @@
       needle_waste: t('② 針を直ちに耐貫通性容器へ', '② Sharps Container Now'),
       hemostasis: t('③ 圧迫止血・スリル確認', '③ Hemostasis & Thrill'),
       circuit_waste: t('④ 回路・ダイアライザ密閉廃棄', '④ Seal & Dispose Circuit'),
-      hand_hygiene: t('⑤ 手袋廃棄・手指衛生', '⑤ Gloves & Hand Hygiene')
+      env_clean: t('⑤ ベッド周囲・装置の清拭消毒', '⑤ Clean Bedside & Console'),
+      hand_hygiene: t('⑥ 手袋廃棄・手指衛生', '⑥ Gloves & Hand Hygiene')
     }[a];
   }
 
@@ -1602,8 +1665,8 @@
       if (missing) {
         playTone(220, 'sawtooth', 0.2);
         showBubble(document.getElementById('act-bg-' + (TERM_ORDER.indexOf(missing) + 1)),
-          t(`<strong>先に「${termLabel(missing)}」です。</strong><br>終了手順は ①→②→③→④→⑤ の順に行います。`,
-            `<strong>Do ${termLabel(missing)} first.</strong><br>Termination steps go in the order ①→②→③→④→⑤.`) +
+          t(`<strong>先に「${termLabel(missing)}」です。</strong><br>終了手順は ①→②→③→④→⑤→⑥ の順に行います。`,
+            `<strong>Do ${termLabel(missing)} first.</strong><br>Termination steps go in the order ①→②→③→④→⑤→⑥.`) +
           (missing === 'needle_waste' ? t('<br>抜いた針は置いたままにせず、まず廃棄します（その間も穿刺部は圧迫）。',
                                           '<br>Never leave removed needles lying around: dispose of them first (keep pressure on the sites).') : '') +
           (missing === 'hemostasis' ? t('<br>手袋を外すのは、止血を確認し、汚染物を片付けてからです。',
@@ -1739,13 +1802,38 @@
       return;
     }
 
+    if (action === 'env_clean') {
+      envCleaned = true;
+      playTone(740, 'sine', 0.1);
+      updateActionPanelUI();
+      updateUI();
+      showModal('success',
+        t('⑤ ベッド周囲・装置外装の清拭消毒 完了（Level 1A）', '⑤ Bedside & Console Cleaned and Disinfected'),
+        t(`<p>透析終了ごとに、<strong>ベッド柵・オーバーテーブル・椅子と透析装置の外装</strong>を清拭し、消毒しました（手袋を着用して行います）。</p>
+           <ul>
+             <li>目に見える血液は、まずペーパータオルなどで取り除く</li>
+             <li>洗浄剤で拭いて汚れを落とす</li>
+             <li>次亜塩素酸ナトリウムなどの消毒薬で清拭消毒し、金属部はそのあと水拭き</li>
+           </ul>
+           <p>装置外装やベッド周辺の環境表面は、HBV・HCVの伝播に関わることがあります。</p>`,
+          `<p>After each session, the <strong>bed rails, over-bed table, chair and the console exterior</strong> were wiped and disinfected (wearing gloves).</p>
+           <ul>
+             <li>Remove visible blood first with paper towels</li>
+             <li>Wipe with a detergent to remove soil</li>
+             <li>Disinfect with sodium hypochlorite or a similar agent, then wipe metal parts with water</li>
+           </ul>
+           <p>Console and bedside surfaces can be involved in HBV/HCV transmission.</p>`)
+      );
+      return;
+    }
+
     if (action === 'hand_hygiene') {
-      if (!needleDisposed || !circuitDisposed) {
+      if (!needleDisposed || !circuitDisposed || !envCleaned) {
         playTone(220, 'sawtooth', 0.22);
         showModal('error',
           t('⚠️ 感染対策の順序確認', '⚠️ Infection Control Order'),
-          t('<p>汚染物を取り扱っている間は手袋を維持し、<strong>② 穿刺針廃棄</strong>と<strong>④ 回路・透析器密閉廃棄</strong>を終えてから、<strong>手袋を直ちに外して廃棄し、手指衛生</strong>を行ってください。</p>',
-            '<p>Complete <strong>② Needle Disposal</strong> and <strong>④ Circuit Disposal</strong> first, then <strong>remove & discard gloves immediately and perform hand hygiene</strong>.</p>')
+          t('<p>汚染物を取り扱っている間は手袋を維持し、<strong>② 穿刺針廃棄</strong>・<strong>④ 回路・透析器密閉廃棄</strong>・<strong>⑤ ベッド周囲・装置の清拭消毒</strong>を終えてから、<strong>手袋を直ちに外して廃棄し、手指衛生</strong>を行ってください。</p>',
+            '<p>Complete <strong>② Needle Disposal</strong>, <strong>④ Circuit Disposal</strong> and <strong>⑤ Bedside & Console Cleaning</strong> first, then <strong>remove & discard gloves immediately and perform hand hygiene</strong>.</p>')
         );
         return;
       }
@@ -1755,7 +1843,7 @@
       updateActionPanelUI();
       updateUI();
       showModal('success',
-        t('⑤ 手袋廃棄・手指衛生 完了', '⑤ Gloves Discarded & Hand Hygiene Done'),
+        t('⑥ 手袋廃棄・手指衛生 完了', '⑥ Gloves Discarded & Hand Hygiene Done'),
         t('<p>汚染された表面に触れないようディスポーザブル手袋を外して廃棄し、<strong>速乾性手指消毒薬または石けんと流水による手指衛生</strong>を実施しました。</p>',
           '<p>Disposable gloves were removed and discarded without contaminating skin/surfaces, followed by <strong>hand hygiene (alcohol-based hand rub or soap and running water)</strong>.</p>')
       );
@@ -1768,7 +1856,8 @@
     if (!needleDisposed) missing.push(t('・② 穿刺針を直ちに耐貫通性容器へ廃棄', '• ② Needle Disposal'));
     if (!hemostasisDone) missing.push(t('・③ 圧迫止血・スリル確認', '• ③ Hemostasis & Thrill Check'));
     if (!circuitDisposed) missing.push(t('・④ 回路・ダイアライザを密閉廃棄', '• ④ Circuit/Dialyzer Sealed Disposal'));
-    if (!handHygieneDone) missing.push(t('・⑤ 手袋廃棄・手指衛生', '• ⑤ Glove Removal & Hand Hygiene'));
+    if (!envCleaned) missing.push(t('・⑤ ベッド周囲・装置外装の清拭消毒', '• ⑤ Bedside & Console Cleaning'));
+    if (!handHygieneDone) missing.push(t('・⑥ 手袋廃棄・手指衛生', '• ⑥ Glove Removal & Hand Hygiene'));
 
     if (missing.length > 0) {
       playTone(220, 'sawtooth', 0.22);
@@ -1792,12 +1881,12 @@
       tf(`<p>生食置換返血から抜針・スリル確認止血・針/回路の密閉廃棄・手袋廃棄と手指衛生まで、<strong>日本透析医会「透析施設における標準的な透析操作と感染予防に関するガイドライン（六訂版）」</strong>および<strong>日本透析医学会「透析専門研修指導マニュアル［第6版］」</strong>に沿った一連の終了手順を完了しました。</p>
          <ul>
            <li><strong>返血方式：</strong> ${returnMode === 'manual' ? (fluidSource === 'saline' ? '手動（生食置換返血）' : '手動（透析液置換返血）') : '自動返血'}（${fluidSource === 'saline' ? '生食バッグ' : 'オンライン置換'}）</li>
-           <li><strong>感染・針刺し対策：</strong> リキャップなし耐貫通性容器廃棄・回路密閉廃棄・手袋廃棄後の手指衛生 完了</li>
+           <li><strong>感染・針刺し対策：</strong> リキャップなし耐貫通性容器廃棄・回路密閉廃棄・ベッド周囲と装置の清拭消毒・手袋廃棄後の手指衛生 完了</li>
          </ul>`,
         `<p>All steps from saline rinseback to decannulation, thrill-verified hemostasis, sealed waste disposal, glove removal, and hand hygiene are complete, aligned with the <strong>Japanese Association of Dialysis Physicians Guidelines (6th ed.)</strong> and the <strong>Japanese Society for Dialysis Therapy Specialist Training Manual (6th ed.)</strong>.</p>
          <ul>
            <li><strong>Mode:</strong> ${returnMode === 'manual' ? (fluidSource === 'saline' ? 'Manual Saline Rinseback' : 'Manual Dialysate Rinseback') : 'Auto Rinseback'} (${fluidSource === 'saline' ? 'Saline Bag' : 'Online'})</li>
-           <li><strong>Infection Safety:</strong> No-recap sharps disposal, sealed circuit disposal, glove discard & hand hygiene completed</li>
+           <li><strong>Infection Safety:</strong> No-recap sharps disposal, sealed circuit disposal, bedside & console cleaning, glove discard & hand hygiene completed</li>
          </ul>`)
     );
   }
@@ -1815,7 +1904,8 @@
     setCard(2, needleDisposed, t('待機中', 'Pending'));
     setCard(3, hemostasisDone, t('待機中', 'Pending'));
     setCard(4, circuitDisposed, t('待機中', 'Pending'));
-    setCard(5, handHygieneDone, t('待機中', 'Pending'));
+    setCard(5, envCleaned, t('待機中', 'Pending'));
+    setCard(6, handHygieneDone, t('待機中', 'Pending'));
   }
 
   // 危険な組み合わせの警告（なければ空文字）
@@ -1855,10 +1945,10 @@
       mainBtn.className = returnMode === 'manual' ? 'action-btn btn-step' : 'action-btn btn-auto';
       msg.textContent = returnMode === 'manual'
         ? (dialysisEnded
-          ? tf('STEP1: 透析終了済み。ポンプを停止し、補液(生食/置換)を開けてA側を生食置換→次にA側「閉」・ポンプ運転でV側を生食置換します',
-               'STEP 1: HD ended. Stop the pump and open Saline/Sub to rinse the A-side, then shut the A-side and run the pump to rinse the V-side.')
-          : tf('STEP1: まず装置の「■ 透析終了」で透析液・除水を止め、次にポンプを停止→補液(生食/置換)を開けてA側を生食置換→A側「閉」・ポンプ運転でV側を生食置換します',
-               'STEP 1: First press "■ End HD" to stop dialysate & UF, then stop the pump, open Saline/Sub to rinse the A-side, shut the A-side and run the pump for the V-side.'))
+          ? tf('STEP1: 透析終了済み。血流を下げてポンプは回したまま補液(生食/置換)を開け、T字部をポンプ側へ洗う→ポンプ停止でA側を落差で返血→A側「閉」・ポンプ運転でV側を返血します',
+               'STEP 1: HD ended. With the pump still running at low flow, open Saline/Sub to flush the Y-port toward the pump, stop the pump to return the A-side by gravity, then shut the A-side and run the pump for the V-side.')
+          : tf('STEP1: まず「■ 透析終了」で透析液・除水を止め、ポンプは回したまま補液(生食/置換)を開けてT字部をポンプ側へ洗う→ポンプ停止でA側を落差で返血→A側「閉」・ポンプ運転でV側を返血します',
+               'STEP 1: First press "■ End HD", then open Saline/Sub with the pump running to flush the Y-port, stop the pump to return the A-side by gravity, then shut the A-side and run the pump for the V-side.'))
         : tf('STEP1: 補液(生食/置換)・A側・Aチャン出口・V側が「開」であることを確認し、「▶ 自動返血スタート」を押してください（装置がA側は落差、V側はポンプで返血します）',
             'STEP 1: Verify Saline/Sub, Arterial, A-Outlet and Venous are OPEN, then click "▶ Start Auto Rinseback" (A-side by gravity, V-side by pump).');
       lcdTitle.textContent = dialysisEnded || returnMode === 'auto' ? t('治療終了・返血準備', 'End HD / Rinseback Prep') : t('透析中（治療時間終了）', 'HD Running (Time Up)');
@@ -1866,8 +1956,11 @@
         lcdSub.textContent = t('「■ 透析終了」を押して', 'Press "■ End HD" to stop');
         lcdSub2.textContent = t('透析液・除水を止める', 'dialysate flow & UF');
       } else if (returnMode === 'manual' && manualPumpRunning) {
-        lcdSub.textContent = t('まずポンプを「停止」', 'First STOP the pump');
-        lcdSub2.textContent = tf('次に補液クランプを「開」', 'then OPEN Saline/Sub');
+        lcdSub.textContent = t('ポンプは回したまま', 'Keep the pump running');
+        lcdSub2.textContent = tf('補液クランプを「開」', 'and OPEN Saline/Sub');
+      } else if (returnMode === 'manual' && !junctionFlushed) {
+        lcdSub.textContent = t('ポンプを「運転」に戻し', 'RUN the pump again,');
+        lcdSub2.textContent = t('補液を開けてT字部を洗う', 'then open the fluid line');
       } else if (returnMode === 'auto' && clamps.fluid && clamps.a && clamps.aout && clamps.v) {
         lcdSub.textContent = t('「▶ 自動返血スタート」', 'Press "▶ Start Auto');
         lcdSub2.textContent = t('を押して返血を開始します', 'Rinseback" to begin');
@@ -1891,27 +1984,33 @@
                `STEP 2 (Auto A-side ${rinseProgress}%): The console holds the pump STOPPED; the A-side returns by gravity. Observe the patient & sites.`)
           : tf(`STEP2(自動返血 V側 ${rinseProgress}%): 装置がポンプを回し、ダイアライザ〜V側を生食で返血中です。患者状態・穿刺部・空気混入を観察してください`,
                `STEP 2 (Auto V-side ${rinseProgress}%): The console runs the pump to return the dialyzer & V-side. Observe patient, sites and air.`))
+        : !junctionFlushed
+        ? t('STEP2(T字部の洗い流し): ポンプは回したまま補液を開け、T字部（補液の合流部）の空気・血液をポンプ側へ移しています',
+            'STEP 2 (Y-port flush): With the pump running and the fluid line open, air and blood at the Y-port move toward the pump.')
+        : (rinseProgress === 0 && manualPumpRunning)
+        ? tf('STEP2: T字部の洗い流しが済みました。ポンプを「停止」すると、A側（患者側）へ落差で生食が流れて返血が始まります',
+             'STEP 2: The Y-port is flushed. STOP the pump and saline flows to the A-side (patient) by gravity.')
         : rinseProgress < 50
         ? tf(`STEP2(A側置換 ${rinseProgress}%): ポンプ停止・A側「開」でA側へ生食置換中（止まったローラーポンプが回路を閉じているので、生食はポンプより先へは流れません）`,
             `STEP 2 (A-Side ${rinseProgress}%): Pump STOPPED, A-Side OPEN. The stopped roller pump occludes the tubing, so saline flows only toward the patient.`)
         : tf(`STEP2(V側置換 ${rinseProgress}%): A側「閉」・Aチャン出口「開」・V側「開」・ポンプ運転でV側へ生食置換中`,
             `STEP 2 (V-Side ${rinseProgress}%): A-Side SHUT, A-Outlet OPEN, V-Side OPEN, Pump RUNNING for venous displacement`);
       const stall = autoWaitingAClose() ? [] : rinseStallItems();
-      if (stall.length && returnMode === 'manual') {
+      if (stall.length && returnMode === 'manual' && !(junctionFlushed && rinseProgress === 0 && manualPumpRunning && clamps.fluid)) {
         msg.textContent = t(`⏸ 返血が止まっています（${rinseProgress}%）：${stall.join('・')} にすると再開します`,
                             `⏸ Rinseback stopped (${rinseProgress}%): set ${stall.join(', ')} to resume.`);
       }
       lcdTitle.textContent = returnMode === 'auto' ? tf('自動返血 実行中', 'Auto Rinseback Active') : tf('生食置換返血 実行中', 'Saline Rinseback Active');
       lcdSub.textContent = stall.length ? t('⏸ 一時停止中', '⏸ Paused')
         : returnMode === 'auto' ? (autoWaitingAClose() ? t('A側クランプ「閉」待ち', 'Waiting: SHUT Arterial') : rinseProgress < 50 ? t('A側 落差で返血中', 'A-side by gravity') : t('V側 ポンプで返血中', 'V-side by pump'))
-        : (rinseProgress < 50 ? t('A側(動脈側) 置換中', 'Displacing A-Side') : t('透析器・V側 置換中', 'Displacing V-Side'));
+        : (!junctionFlushed ? t('T字部 洗い流し中', 'Flushing Y-port') : rinseProgress < 50 ? t('A側(動脈側) 置換中', 'Displacing A-Side') : t('透析器・V側 置換中', 'Displacing V-Side'));
       lcdSub2.textContent = t('患者観察・空気監視中', 'Observing patient & air');
     } else if (!handHygieneDone) {
       p1.className = 'pill done'; p2.className = 'pill done'; p3.className = 'pill active'; p4.className = 'pill';
       mainBtn.textContent = t('✔ 終了・感染対策 完了確認', '✔ Verify Termination');
       mainBtn.className = 'action-btn btn-finish';
-      msg.textContent = t('STEP3: 下部パネルで①抜針→②針を直ちに廃棄(リキャップ禁)→③圧迫止血→④回路密閉廃棄→⑤手袋廃棄・手指衛生を順に実施してください',
-                          'STEP 3: Complete ① Decannulate → ② Sharps right away → ③ Hemostasis → ④ Seal Circuit → ⑤ Gloves & Hand Hygiene.');
+      msg.textContent = t('STEP3: 下部パネルで①抜針→②針を直ちに廃棄(リキャップ禁)→③圧迫止血→④回路密閉廃棄→⑤ベッド周囲・装置の清拭消毒→⑥手袋廃棄・手指衛生を順に実施してください',
+                          'STEP 3: Complete ① Decannulate → ② Sharps right away → ③ Hemostasis → ④ Seal Circuit → ⑤ Clean Bedside & Console → ⑥ Gloves & Hand Hygiene.');
       lcdTitle.textContent = t('返血完了→抜針・廃棄', 'Rinsed -> Remove & Dispose');
       lcdSub.textContent = t('汚染手袋でパネル注意', 'Avoid touching panel with soiled gloves');
       lcdSub2.textContent = t('針・回路は密閉廃棄へ', 'Seal sharps & circuit');
@@ -1946,7 +2045,7 @@
     if (showGuide && !lectureActive && !rinsebackComplete) {
       if (returnMode === 'manual' && !dialysisEnded) {
         guideLayer.innerHTML = '<rect x="116" y="102" width="112" height="34" rx="7" fill="none" stroke="#38bdf8" stroke-width="3" class="guide-highlight"/>';
-      } else if (returnMode === 'manual' && rinseProgress < 50 && manualPumpRunning) {
+      } else if (returnMode === 'manual' && ((!junctionFlushed && !manualPumpRunning) || (junctionFlushed && rinseProgress < 50 && manualPumpRunning))) {
         guideLayer.innerHTML = '<rect x="116" y="136" width="112" height="34" rx="7" fill="none" stroke="#38bdf8" stroke-width="3" class="guide-highlight"/>';
       } else if (!clamps.fluid) {
         guideLayer.innerHTML = '<rect x="86" y="354" width="60" height="36" rx="5" fill="none" stroke="#38bdf8" stroke-width="3" class="guide-highlight"/>';
@@ -1956,7 +2055,8 @@
 
   // 枠の幅に入りきらない文字は、その行だけ文字を小さくして収める（言語切替・モード切替でも毎回測る）
   const FIT_TEXTS = [['note-t1', 138], ['note-t2', 138], ['note-1', 138], ['note-2', 138], ['note-3', 138], ['note-4', 138],
-    ['note-5', 138], ['note-6', 138], ['note-7', 138], ['note-8', 138], ['credit-line', 138]];
+    ['note-5', 138], ['note-6', 138], ['note-7', 138], ['note-8', 138], ['credit-line', 138],
+    ...[1, 2, 3, 4, 5, 6].flatMap(i => [[`act-t-${i}`, 'card'], [`act-s-${i}`, 'card']])];
   function fitSvgTexts() {
     FIT_TEXTS.forEach(([id, maxW]) => {
       const el = document.getElementById(id);
@@ -1964,6 +2064,7 @@
       if (!el.dataset.fs) el.dataset.fs = el.getAttribute('font-size');
       const fs = parseFloat(el.dataset.fs);
       el.setAttribute('font-size', fs);
+      if (maxW === 'card') maxW = parseFloat(el.parentNode.querySelector('rect').getAttribute('width')) - 10;
       let w = 0;
       try { w = el.getComputedTextLength(); } catch (e) { return; }
       if (w > maxW) el.setAttribute('font-size', (fs * maxW / w * 0.98).toFixed(2));
@@ -2029,7 +2130,7 @@
     document.getElementById('lbl-mon-1').textContent = tf('1. A側(動脈側) 生食置換', '1. A-Side Displacement');
     document.getElementById('lbl-mon-2').textContent = t('2. ダイアライザ・V側 置換', '2. Dialyzer & V-Side');
     document.getElementById('lbl-mon-3').textContent = t('3. 抜針・止血(スリル確認)', '3. Decannulate & Thrill');
-    document.getElementById('lbl-mon-4').textContent = t('4. 針・回路 密閉廃棄', '4. Sealed Sharps & Circuit');
+    document.getElementById('lbl-mon-4').textContent = t('4. 針・回路の廃棄・清拭消毒', '4. Waste & Bedside Cleaning');
     document.getElementById('lbl-mon-5').textContent = t('5. 手袋廃棄・手指衛生', '5. Gloves & Hand Hygiene');
 
     document.getElementById('note-t1').textContent = t('📌 日本透析医会 感染予防GL(六訂版)', '📌 JADP Infection Control GL (6th Ed.)');
@@ -2040,7 +2141,7 @@
     document.getElementById('note-4').textContent = t('④ パネル操作後に抜針・汚染手袋注意', '4. Remove needles after panel ops');
     document.getElementById('note-5').textContent = t('⑤ 抜いた針は直ちに耐貫通性容器へ', '5. Sharps container now; no recapping');
     document.getElementById('note-6').textContent = t('⑥ スリル確認圧迫→段階減圧→止血確認', '6. Thrill pressure -> release -> check');
-    document.getElementById('note-7').textContent = t('⑦ 回路・透析器は密閉し感染性廃棄物へ', '7. Seal circuit/dialyzer as waste');
+    document.getElementById('note-7').textContent = t('⑦ 回路は密閉廃棄→ベッド周囲・装置を清拭', '7. Seal circuit; clean bedside & console');
     document.getElementById('note-8').textContent = t('⑧ 手袋を直ちに外し廃棄→手指衛生', '8. Discard gloves -> hand hygiene');
 
     document.getElementById('tray-label').textContent = t(
@@ -2055,8 +2156,10 @@
     document.getElementById('act-s-3').textContent = t('スリル維持圧迫→減圧→止血確認', 'Thrill pressure -> release -> check');
     document.getElementById('act-t-4').textContent = t('④ 回路・透析器を密閉廃棄', '④ Seal & Dispose Circuit');
     document.getElementById('act-s-4').textContent = t('残液漏出防止・感染性廃棄物', 'Closed circuit; infectious waste');
-    document.getElementById('act-t-5').textContent = t('⑤ 手袋廃棄・手指衛生', '⑤ Gloves & Hand Hygiene');
-    document.getElementById('act-s-5').textContent = t('手袋を直ちに外し廃棄→手指消毒', 'Remove gloves -> hand hygiene');
+    document.getElementById('act-t-5').textContent = t('⑤ ベッド周囲・装置の清拭消毒', '⑤ Clean Bedside & Console');
+    document.getElementById('act-s-5').textContent = t('血液除去→洗浄→消毒（毎回）', 'Remove blood -> clean -> disinfect');
+    document.getElementById('act-t-6').textContent = t('⑥ 手袋廃棄・手指衛生', '⑥ Gloves & Hand Hygiene');
+    document.getElementById('act-s-6').textContent = t('手袋を直ちに外し廃棄→手指消毒', 'Remove gloves -> hand hygiene');
   }
 
   function applyResponsiveLayout() {
@@ -2073,8 +2176,8 @@
     const monitorNotes = document.getElementById('monitor-notes');
 
     const actCoords = portrait
-      ? [[44, 488, 162, 62], [214, 488, 162, 62], [384, 488, 162, 62], [44, 558, 240, 62], [292, 558, 254, 62]]
-      : [[191, 488, 162, 82], [362, 488, 166, 82], [537, 488, 166, 82], [712, 488, 166, 82], [887, 488, 166, 82]];
+      ? [[44, 488, 162, 62], [214, 488, 162, 62], [384, 488, 162, 62], [44, 558, 162, 62], [214, 558, 162, 62], [384, 558, 162, 62]]
+      : [0, 1, 2, 3, 4, 5].map(i => [191 + i * 145.4, 488, 136, 82]);
 
     actCoords.forEach(([x, y, w, h], idx) => {
       const g = document.getElementById(`act-btn-${idx + 1}`);
@@ -2178,6 +2281,8 @@
     hemostasisDone = false;
     needleDisposed = false;
     circuitDisposed = false;
+    envCleaned = false;
+    junctionFlush = 0; junctionFlushed = false;
     handHygieneDone = false;
     terminationComplete = false;
 

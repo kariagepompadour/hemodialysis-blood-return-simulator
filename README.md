@@ -10,7 +10,7 @@
 
 日本語版: [README.ja.md](README.ja.md)
 
-An interactive, browser-based educational simulator for practicing **hemodialysis blood return (saline displacement rinseback & auto rinseback), clamp/pump interlocks, decannulation, thrill-checked hemostasis, sealed sharps/circuit waste disposal, and glove removal with hand hygiene**.
+An interactive, browser-based educational simulator for practicing **hemodialysis blood return (saline displacement rinseback & auto rinseback), clamp/pump interlocks, decannulation, thrill-checked hemostasis, sealed sharps/circuit waste disposal, bedside and console cleaning, and glove removal with hand hygiene**.
 
 Designed around **manual saline-displacement rinseback** to build foundational understanding for routine safety and emergency/disaster contingencies, while also allowing trainees to switch to **Auto Rinseback** and **Saline Bag / Online (dialysate)** fluid sources. Includes a **"💡 Lecture" button** that circles and blinks the next recommended control whenever a beginner gets stuck.
 
@@ -35,15 +35,15 @@ Designed around **manual saline-displacement rinseback** to build foundational u
 ## Key Features
 
 1. **Manual Saline-Displacement Rinseback Focus + Auto Rinseback Mode**
-   - **Manual Rinseback (Default):** Using the substitution line (a saline bag, or dialysate in online mode), step through arterial-side displacement and dialyzer/venous-side displacement with pump ON/OFF (`Spacebar`) and clamp states. Before rinseback, press "■ End HD" on the console to stop dialysate flow and ultrafiltration.
+   - **Manual Rinseback (Default):** Using the substitution line (a saline bag, or dialysate in online mode), step through arterial-side displacement and dialyzer/venous-side displacement with pump ON/OFF (`Spacebar`) and clamp states. Before rinseback, press "■ End HD" on the console to stop dialysate flow and ultrafiltration. Then, with the pump still running at a low flow, open the fluid line so the air and blood at the Y-port move toward the pump (so clots are not pushed into the patient; as in the dialyzer package insert). Stop the pump to return the A-side by gravity, then shut the A-side and run the pump for the V-side.
    - **Auto Rinseback Mode:** Experience automated rinseback sequences while verifying required clamp states and fluid supply. Starting auto rinseback also ends dialysis (dialysate flow and UF); the console holds the pump stopped while the A-side returns by gravity, then runs the pump to return the V-side once the Arterial clamp is shut.
 2. **"💡 Lecture" Button (Next-Step Spotlight)**
    - Whenever a trainee is unsure what to click next, toggling **"💡 Lecture"** highlights the exact next clamp, pump control, or termination button with a blinking ring and explains why.
 3. **Guideline-Aligned Termination, Hemostasis & Infection Control**
    - **Hand Hygiene & PPE:** Emphasizes hand hygiene before and after procedures, wearing fresh disposable gloves (plus gown/apron, mask, eye protection as indicated), and immediate glove disposal followed by hand hygiene.
    - **Decannulation & Hemostasis:** Covers pump stop, clamp closure, safe decannulation sequence, and thrill-preserving compression followed by gradual release and hemostasis check.
-   - **Sealed Disposal & No Recapping:** Disposes used needles directly into a puncture-resistant container without recapping, seals used dialyzer/tubing as a closed circuit for infectious waste, and performs hand hygiene right after removing gloves.
-   - **Step Order:** ① Decannulate → ② Sharps right away → ③ Hemostasis → ④ Seal & dispose circuit → ⑤ Gloves & hand hygiene. Skipping ahead shows which step to do first.
+   - **Sealed Disposal & No Recapping:** Disposes used needles directly into a puncture-resistant container without recapping, seals used dialyzer/tubing as a closed circuit for infectious waste, cleans and disinfects the bed rails, over-bed table, chair and console exterior after every session (JADP GL Ch. 3-III, Level 1A), and performs hand hygiene right after removing gloves.
+   - **Step Order:** ① Decannulate → ② Sharps right away → ③ Hemostasis → ④ Seal & dispose circuit → ⑤ Clean bedside & console → ⑥ Gloves & hand hygiene. Skipping ahead shows which step to do first.
 4. **Bilingual Interface (`EN / JP`) & Responsive Layout**
    - Works across desktop landscape and mobile portrait viewports with instant language switching.
 
