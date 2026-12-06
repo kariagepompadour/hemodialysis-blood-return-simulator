@@ -43,6 +43,8 @@
   .mode-btn.manual-active { background: #d97706; color: #fff; }
   .readme-btn { text-decoration: none; display: inline-flex; align-items: center; border-left: 1px solid #334155; border-radius: 0 4px 4px 0; margin-left: 2px; }
   .readme-btn:hover { color: #e2e8f0; background: #1e293b; }
+  #feedback-link { margin-left: 0; }
+  @media (max-width: 700px) { .fb-txt { display: none; } }
   .mode-btn.lang-active { background: #6366f1; color: #fff; }
   .controls { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
   button.action-btn { border: none; border-radius: 6px; padding: 5px 8px; font-size: 10.5px; font-weight: bold; cursor: pointer; transition: box-shadow 0.2s; }
@@ -150,6 +152,7 @@
       <button id="lang-ja" class="mode-btn lang-active" onclick="setLang('ja')">JP</button>
       <button id="lang-en" class="mode-btn" onclick="setLang('en')">EN</button>
       <a id="readme-link" class="mode-btn readme-btn" href="https://github.com/kariagepompadour/hemodialysis-blood-return-simulator/blob/main/README.ja.md" target="_blank" rel="noopener" title="使い方・解説（GitHub）">📖 README</a>
+      <a id="feedback-link" class="mode-btn readme-btn" href="https://docs.google.com/forms/d/e/1FAIpQLSeFubPbCMs8x3hFxMKXE5KsN56Ke3uGzG4L-SAMbI5nE-nPog/viewform" target="_blank" rel="noopener" onclick="return openFeedbackForm(event)" title="不具合・ご意見を送る（Googleフォーム）">📮<span class="fb-txt"> 不具合報告</span></a>
     </div>
     <div class="mode-switch">
       <button id="rb-manual" class="mode-btn manual-active" onclick="setReturnMode('manual')">手動(生食置換)</button>
@@ -494,7 +497,7 @@
 <script>
   // ===== 版番号と、開いたときの最新版チェック =====
   // アプリを直したら、この版番号を必ず上げる（例 2026-12-06a → 2026-12-06b）
-  const APP_VERSION = '2026-12-06a';
+  const APP_VERSION = '2026-12-06b';
   (function checkForNewerVersion() {
     document.addEventListener('DOMContentLoaded', () => {
       const lbl = document.getElementById('app-version-label');
@@ -556,6 +559,36 @@
     }
   });
 
+
+  // ===== 不具合・ご意見フォーム：その時の状態を1つ目の欄に自動で書き込んで開く =====
+  const FEEDBACK_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSeFubPbCMs8x3hFxMKXE5KsN56Ke3uGzG4L-SAMbI5nE-nPog/viewform';
+  const FEEDBACK_ENTRY_STATE = 'entry.1799182697';   // 「アプリと状況（自動入力）」欄
+  function openFeedbackForm(ev) {
+    let text;
+    try {
+      const statusEl = document.getElementById('status-msg');
+      const ua = navigator.userAgent;
+      const device = /iPhone|iPad|Android|Mobile/i.test(ua) ? 'スマホ/タブレット' : 'PC';
+      const browser = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : /Firefox\//.test(ua) ? 'Firefox' : 'その他';
+      text = [
+      `返血・抜針・止血シミュレーター v${APP_VERSION}`,
+      `方式: ${returnMode === 'auto' ? '自動返血' : '手動返血'} / ${fluidSource === 'saline' ? '生食' : 'オンライン'} / 言語: ${currentLang}`,
+      `進行: 返血 ${rinseProgress}%（開始=${rinsebackStarted ? '済' : '未'} 完了=${rinsebackComplete ? '済' : '未'}）`,
+      `終了手順: 抜針=${decannulated ? '済' : '未'} 針廃棄=${needleDisposed ? '済' : '未'} 止血=${hemostasisDone ? '済' : '未'} 回路廃棄=${circuitDisposed ? '済' : '未'} 手指衛生=${handHygieneDone ? '済' : '未'}`,
+      `ポンプ: ${manualPumpRunning ? '運転' : '停止'}  クランプ: ${Object.entries(clamps).map(([k, v]) => k + '=' + (v ? '開' : '閉')).join(' ')}`,
+      `レクチャー: ${lectureActive ? 'ON' : 'OFF'}`,
+      `表示中の案内: ${(statusEl ? statusEl.textContent : '').trim().slice(0, 180)}`,
+      `端末: ${device} / ${browser} / 画面 ${window.innerWidth}x${window.innerHeight}`
+      ].join('\n');
+    } catch (e) {
+      text = 'v' + APP_VERSION + '（状態の取得に失敗）';
+    }
+    const url = FEEDBACK_FORM + '?usp=pp_url&' + FEEDBACK_ENTRY_STATE + '=' + encodeURIComponent(text);
+    window.open(url, '_blank', 'noopener');
+    if (ev) ev.preventDefault();
+    return false;
+  }
+
   function setLang(lang) {
     currentLang = lang;
     document.getElementById('lang-ja').classList.toggle('lang-active', lang === 'ja');
@@ -564,6 +597,9 @@
     const rl = document.getElementById('readme-link');
     rl.href = 'https://github.com/kariagepompadour/hemodialysis-blood-return-simulator/blob/main/' + (lang === 'ja' ? 'README.ja.md' : 'README.md');
     rl.title = lang === 'ja' ? '使い方・解説（GitHub）' : 'How to use & background (GitHub)';
+    const fb = document.getElementById('feedback-link');
+    fb.querySelector('.fb-txt').textContent = lang === 'ja' ? ' 不具合報告' : ' Feedback';
+    fb.title = lang === 'ja' ? '不具合・ご意見を送る（Googleフォーム）' : 'Send a bug report or feedback (Google Form)';
     applyStaticTranslations();
     updateClampUI();
     updateActionPanelUI();
