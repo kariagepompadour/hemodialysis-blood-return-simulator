@@ -513,7 +513,7 @@
 <script>
   // ===== 版番号と、開いたときの最新版チェック =====
   // アプリを直したら、この版番号を必ず上げる（例 2026-12-06a → 2026-12-06b）
-  const APP_VERSION = '2026-12-06g';
+  const APP_VERSION = '2026-12-06h';
   (function checkForNewerVersion() {
     document.addEventListener('DOMContentLoaded', () => {
       const lbl = document.getElementById('app-version-label');
@@ -1813,16 +1813,18 @@
            <ul>
              <li>目に見える血液は、まずペーパータオルなどで取り除く</li>
              <li>洗浄剤で拭いて汚れを落とす</li>
-             <li>次亜塩素酸ナトリウムなどの消毒薬で清拭消毒し、金属部はそのあと水拭き</li>
+             <li><strong>0.05〜0.1％（500〜1,000ppm）次亜塩素酸ナトリウム</strong>などの中水準消毒薬で清拭消毒し、金属部はそのあと水拭き</li>
            </ul>
-           <p>装置外装やベッド周辺の環境表面は、HBV・HCVの伝播に関わることがあります。</p>`,
+           <p>装置外装やベッド周辺の環境表面は、HBV・HCVの伝播に関わることがあります。HBVに対しては、アルコールは必要な接触時間が長く（2分以上）現実的でないため、塩素系が最も適しています。</p>
+           <p>床や壁には消毒薬は不要で、埃が目立たない程度の清掃でかまいません。</p>`,
           `<p>After each session, the <strong>bed rails, over-bed table, chair and the console exterior</strong> were wiped and disinfected (wearing gloves).</p>
            <ul>
              <li>Remove visible blood first with paper towels</li>
              <li>Wipe with a detergent to remove soil</li>
-             <li>Disinfect with sodium hypochlorite or a similar agent, then wipe metal parts with water</li>
+             <li>Disinfect with an intermediate-level agent such as <strong>0.05–0.1% (500–1,000 ppm) sodium hypochlorite</strong>, then wipe metal parts with water</li>
            </ul>
-           <p>Console and bedside surfaces can be involved in HBV/HCV transmission.</p>`)
+           <p>Console and bedside surfaces can be involved in HBV/HCV transmission. Alcohol needs a long contact time (2+ min) against HBV, so chlorine-based agents are the most suitable.</p>
+           <p>Floors and walls need no disinfectant; routine cleaning is enough.</p>`)
       );
       return;
     }
