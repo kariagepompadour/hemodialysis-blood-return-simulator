@@ -309,6 +309,17 @@
           <rect x="8" y="8" width="32" height="72" rx="9" fill="#fee2e2" stroke="#e63946" stroke-width="2"/>
           <rect id="achamber-liquid" x="10" y="30" width="28" height="48" rx="4" fill="#dc2626" opacity="0.88"/>
           <text id="lbl-part-ac" x="24" y="48" fill="#ffffff" font-size="8" font-weight="bold" text-anchor="middle">Aチャンバ</text>
+          <!-- A液面調整線：プライミングで液面を整えたあと「閉」のまま（返血では触らない） -->
+          <g id="achamber-apress" onclick="bubbleALevelLine()" style="cursor:pointer">
+            <path d="M 24 8 L 24 -14 L 39 -14" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+            <path d="M 24 8 L 24 -14 L 39 -14" fill="none" stroke="#f87171" stroke-width="3.5" stroke-linecap="round"/>
+            <g transform="translate(24, -4)">
+              <rect x="-13" y="-7" width="26" height="14" rx="3.5" fill="#dc2626" stroke="#ffffff" stroke-width="1.5"/>
+              <line x1="-10" y1="-2" x2="10" y2="-2" stroke="#fecaca" stroke-width="1.5"/>
+              <line x1="-10" y1="2" x2="10" y2="2" stroke="#fecaca" stroke-width="1.5"/>
+            </g>
+            <text id="lbl-apress" x="30" y="-20" fill="#475569" font-size="7.5" font-weight="bold" text-anchor="middle">A液面調整線(閉)</text>
+          </g>
           <circle class="port-visual" data-port="achamber_in" cx="5" cy="24" r="6.5" fill="#e63946" stroke="#fff" stroke-width="2"/>
           <circle class="port-visual" data-port="achamber_out" cx="24" cy="83" r="6.5" fill="#e63946" stroke="#fff" stroke-width="2"/>
         </g>
@@ -513,7 +524,7 @@
 <script>
   // ===== 版番号と、開いたときの最新版チェック =====
   // アプリを直したら、この版番号を必ず上げる（例 2026-12-06a → 2026-12-06b）
-  const APP_VERSION = '2026-12-07a';
+  const APP_VERSION = '2026-12-07b';
   (function checkForNewerVersion() {
     document.addEventListener('DOMContentLoaded', () => {
       const lbl = document.getElementById('app-version-label');
@@ -1403,6 +1414,41 @@
     document.getElementById('lcd-vpress').textContent = decannulated ? '---' : (manualPumpRunning ? '+95 mmHg' : '+15 mmHg');
   }
 
+  // 補液の合流部（T字部）：A側の針〜ポンプの管の、針から3割の所（プライミングアプリと同じ位置関係）
+  // （縦向きは腕が装置の下に来て管が長いので、装置寄りに置く）
+  const tJunc = () => isPortraitMobile ? 0.75 : 0.3;
+  function aLineQuad() {
+    const p1 = getPortCenter('shunt_a'), p2 = getPortCenter('pump_from_a');
+    if (!p1 || !p2) return null;
+    return { p1, p2, c: { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 + 20 } };
+  }
+  function getJunctionPoint() {
+    const k = aLineQuad();
+    if (!k) return null;
+    const L = (a, b, u) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u });
+    const T = tJunc(), q1 = L(k.p1, k.c, T), q2 = L(k.c, k.p2, T);
+    return { y: L(q1, q2, T), q1, q2, p1: k.p1, p2: k.p2 };
+  }
+  // 手描きの線を写した形（A→ダイアライザ：Vチャンバの下をくぐるS字／V→穿刺針：下に回るU字／生食→T字部）
+  function routedTubeD(fromName, toName, p1, p2) {
+    const is = (a, b) => fromName === a && toName === b;
+    const C = (a, c1, c2, b) => `M ${a.x} ${a.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${b.x} ${b.y}`;
+    if (is('achamber_out', 'dia_arterial'))
+      return C(p1, { x: p1.x + 126, y: p1.y + 108 }, { x: p2.x - 124, y: p2.y - 55 }, p2);
+    if (is('vchamber_out', 'shunt_v') && !isPortraitMobile)
+      return C(p1, { x: p1.x - 100, y: p1.y + 86 }, { x: p2.x + 65, y: p2.y + 117 }, p2);
+    if (fromName === 'fluid_src' && toName === 'junction')
+      return C(p1, { x: p1.x - 22, y: p1.y + 47 }, { x: p2.x - 7, y: p2.y - 53 }, p2);
+    return null;
+  }
+
+  function bubbleALevelLine() {
+    playTone(560, 'sine', 0.05);
+    showBubble(document.getElementById('achamber-apress'),
+      t('<strong>A液面調整線</strong><br>プライミングでAチャンバの液面を整えたあと「閉」にしたままです。返血では開けません。',
+        '<strong>A-level line</strong><br>Shut after setting the A-chamber level in priming, and left shut. It is not opened during rinseback.'), 5000);
+  }
+
   function renderTubes() {
     tubesLayer.innerHTML = '';
     lineOverlaysLayer.innerHTML = '';
@@ -1416,25 +1462,36 @@
     const vFlow = phase === 'V' ? 'flowing-saline' : '';
     const pumpBlood = bloodActive || phase === 'J';   // T字部の洗い流し中も、ポンプは血液を先へ送っている
 
+    const J = getJunctionPoint();
+    const juncFlushedNow = junctionFlushed || rinseProgress >= 52;   // T字部〜ポンプの区間が生食に替わったか
     const lines = [
       {
+        names: ['fluid_src', 'junction'],
         p1: getPortCenter(fluidSource === 'saline' ? 'saline_out' : 'online_sub_out'),
-        p2: getPortCenter('pump_from_a'),
+        p2: J && J.y,
         color: clamps.fluid ? '#38bdf8' : '#00b4d8',
         anim: phase ? 'flowing-saline' : '',
         role: 'circuit',
         clampKey: 'fluid',
-        tPos: 0.45
+        tPos: 0.3
       },
       {
-        p1: getPortCenter('shunt_a'),
-        p2: getPortCenter('pump_from_a'),
+        // 穿刺針〜T字部（患者側）。線は患者→T字部の向きなので、A側置換（T字部→患者）は逆向きに流す
+        p1: J && J.p1, c: J && J.q1, p2: J && J.y,
         color: aCleared ? '#38bdf8' : '#dc2626',
-        // 線は患者→ポンプの向きに引いているので、A側置換（ポンプ側→患者）は逆向きに流す
         anim: (bloodActive || (phase === 'J' && clamps.a)) ? 'flowing-blood' : (phase === 'A' ? 'flowing-saline-rev' : ''),
         role: 'patient',
         clampKey: 'a',
-        tPos: 0.22
+        tPos: 0.5
+      },
+      {
+        // T字部〜ポンプ入口（回路側）：最初のT字部洗浄（手動）か、V側置換で生食に替わる
+        p1: J && J.y, c: J && J.q2, p2: J && J.p2,
+        color: juncFlushedNow ? '#38bdf8' : '#dc2626',
+        anim: (phase === 'J' || phase === 'V') ? 'flowing-saline' : (bloodActive ? 'flowing-blood' : ''),
+        role: 'circuit',
+        clampKey: null,
+        tPos: 0.5
       },
       {
         p1: getPortCenter('pump_to_achamber'),
@@ -1445,6 +1502,7 @@
         tPos: 0.5
       },
       {
+        names: ['achamber_out', 'dia_arterial'],
         p1: getPortCenter('achamber_out'),
         p2: getPortCenter('dia_arterial'),
         color: done(74) ? '#38bdf8' : '#dc2626',
@@ -1461,6 +1519,7 @@
         tPos: 0.5
       },
       {
+        names: ['vchamber_out', 'shunt_v'],
         p1: getPortCenter('vchamber_out'),
         p2: getPortCenter('shunt_v'),
         color: done(100) ? '#38bdf8' : '#2563eb',
@@ -1501,9 +1560,10 @@
       if (!item.p1 || !item.p2) return;
       if (decannulated && item.role === 'patient') return;   // 抜針したら、腕の穿刺針へつながる線はなくなる
       if (circuitDisposed) return;                            // 回路・ダイアライザを密閉廃棄したら、回路の線はすべてなくなる
-      const ctrlX = (item.p1.x + item.p2.x) / 2;
-      const ctrlY = (item.p1.y + item.p2.y) / 2 + 20;
-      const d = `M ${item.p1.x} ${item.p1.y} Q ${ctrlX} ${ctrlY}, ${item.p2.x} ${item.p2.y}`;
+      const ctrlX = item.c ? item.c.x : (item.p1.x + item.p2.x) / 2;
+      const ctrlY = item.c ? item.c.y : (item.p1.y + item.p2.y) / 2 + 20;
+      const routedD = item.names ? routedTubeD(item.names[0], item.names[1], item.p1, item.p2) : null;
+      const d = routedD || `M ${item.p1.x} ${item.p1.y} Q ${ctrlX} ${ctrlY}, ${item.p2.x} ${item.p2.y}`;
 
       const outer = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       outer.setAttribute('d', d);
@@ -1526,8 +1586,14 @@
 
       if (item.clampKey && !clamps[item.clampKey]) {
         const tPos = item.tPos;
-        const posX = (1 - tPos) * (1 - tPos) * item.p1.x + 2 * (1 - tPos) * tPos * ctrlX + tPos * tPos * item.p2.x;
-        const posY = (1 - tPos) * (1 - tPos) * item.p1.y + 2 * (1 - tPos) * tPos * ctrlY + tPos * tPos * item.p2.y;
+        let posX = (1 - tPos) * (1 - tPos) * item.p1.x + 2 * (1 - tPos) * tPos * ctrlX + tPos * tPos * item.p2.x;
+        let posY = (1 - tPos) * (1 - tPos) * item.p1.y + 2 * (1 - tPos) * tPos * ctrlY + tPos * tPos * item.p2.y;
+        if (routedD) {
+          // 回した管は長さで位置を決める（Aチャン出口はAチャンバを出てすぐの所）
+          const Ltot = outer.getTotalLength();
+          const q = outer.getPointAtLength(item.clampKey === 'aout' ? 34 : Ltot * tPos);
+          posX = q.x; posY = q.y;
+        }
         const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
         g.setAttribute('class', 'clamp-btn');
         g.setAttribute('transform', `translate(${posX}, ${posY})`);
@@ -1546,6 +1612,21 @@
         lineOverlaysLayer.appendChild(g);
       }
     });
+
+    if (J && !circuitDisposed) {
+      const NS = 'http://www.w3.org/2000/svg';
+      const g = document.createElementNS(NS, 'g');
+      g.setAttribute('transform', `translate(${J.y.x}, ${J.y.y})`);
+      g.style.pointerEvents = 'none';
+      const c = document.createElementNS(NS, 'circle');
+      c.setAttribute('r', '6.5'); c.setAttribute('fill', '#00b4d8'); c.setAttribute('stroke', '#fff'); c.setAttribute('stroke-width', '2');
+      const lbl = document.createElementNS(NS, 'text');
+      lbl.setAttribute('x', '10'); lbl.setAttribute('y', '16');
+      lbl.setAttribute('fill', '#0369a1'); lbl.setAttribute('font-size', '8.5'); lbl.setAttribute('font-weight', 'bold');
+      lbl.textContent = fluidSource === 'saline' ? t('T字部(生食合流)', 'Y-Port') : t('T字部(置換液合流)', 'Y-Port');
+      g.appendChild(c); g.appendChild(lbl);
+      lineOverlaysLayer.appendChild(g);
+    }
   }
 
   function runMainStepAction() {
@@ -2159,6 +2240,7 @@
     document.getElementById('dia-txt-a').textContent = t('A側(赤)', 'A (Red)');
     document.getElementById('dia-txt-v').textContent = t('V側(青)', 'V (Blue)');
     document.getElementById('lbl-vpress-port').textContent = t('静脈圧ポート', 'Ven. Press Port');
+    document.getElementById('lbl-apress').textContent = t('A液面調整線(閉)', 'A-Level Line (shut)');
     document.getElementById('lbl-din').textContent = t('透析液 IN', 'Dial. IN');
     document.getElementById('lbl-dout').textContent = t('透析液 OUT', 'Dial. OUT');
 
