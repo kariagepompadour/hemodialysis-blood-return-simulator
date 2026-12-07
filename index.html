@@ -513,7 +513,7 @@
 <script>
   // ===== 版番号と、開いたときの最新版チェック =====
   // アプリを直したら、この版番号を必ず上げる（例 2026-12-06a → 2026-12-06b）
-  const APP_VERSION = '2026-12-06i';
+  const APP_VERSION = '2026-12-07a';
   (function checkForNewerVersion() {
     document.addEventListener('DOMContentLoaded', () => {
       const lbl = document.getElementById('app-version-label');
@@ -628,12 +628,35 @@
     updateUI();
   }
 
+  // 開いたとき・選んでいるモードを押し直したときに、最初にやることを吹き出しで出す
+  function showStartHint() {
+    if (document.getElementById('result-modal').style.display === 'flex') return;
+    if (dialysisEnded || rinsebackStarted || decannulated) {
+      showBubble(document.getElementById('btn-lecture'),
+        t('<strong>返血の途中です。</strong><br>次に何をするか迷ったら「💡 レクチャー」で次の一手を案内します。最初からやり直すときは「リセット」です。',
+          '<strong>Rinseback in progress.</strong><br>Not sure what is next? "💡 Lecture" shows the next step. "Reset" starts over.'), 6000);
+      return;
+    }
+    if (returnMode === 'auto') {
+      showBubble(document.getElementById('btn-main-action'),
+        tf('<strong>自動返血モードです。</strong><br>補液/生食を開け、A側・Aチャン出口・V側が「開」なのを確かめて「▶ 自動返血スタート」を押します。迷ったら「💡 レクチャー」で次の一手を案内します。',
+           '<strong>Auto rinseback mode.</strong><br>Open Saline/Sub, check that Arterial, A-Outlet and Venous are OPEN, then press "▶ Start Auto Rinseback". Stuck? "💡 Lecture" shows the next step.'), 7000);
+      return;
+    }
+    showBubble(document.getElementById('end-dialysis-bg'),
+      t('<strong>まずは「■ 透析終了」を押しましょう。</strong><br>透析液の流れと除水を止めてから返血を始めます。迷ったら「💡 レクチャー」で次の一手を案内します。',
+        '<strong>Start by pressing "■ End HD".</strong><br>Stop dialysate flow and ultrafiltration before rinseback. Stuck? "💡 Lecture" shows the next step.'), 7000);
+  }
+  document.addEventListener('DOMContentLoaded', () => setTimeout(showStartHint, 700));
+
   function setReturnMode(mode) {
-    if (isAnimating || mode === returnMode) return;
+    if (mode === returnMode) { showStartHint(); return; }
+    if (isAnimating) return;
     returnMode = mode;
     document.getElementById('rb-manual').classList.toggle('manual-active', mode === 'manual');
     document.getElementById('rb-auto').classList.toggle('active', mode === 'auto');
     resetGame();
+    setTimeout(showStartHint, 300);
   }
 
   function setFluidSource(src) {
