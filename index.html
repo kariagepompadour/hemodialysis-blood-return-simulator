@@ -540,7 +540,7 @@
 <script>
   // ===== 版番号と、開いたときの最新版チェック =====
   // アプリを直したら、この版番号を必ず上げる（例 2026-12-06a → 2026-12-06b）
-  const APP_VERSION = '2026-12-08c';
+  const APP_VERSION = '2026-12-08d';
   (function checkForNewerVersion() {
     document.addEventListener('DOMContentLoaded', () => {
       const lbl = document.getElementById('app-version-label');
@@ -1198,6 +1198,18 @@
     // ただし陰圧の警告（補液もA側も閉じたままポンプ運転）が出ているときは、安全のため透析終了前でも止められる
     const negPressure = manualPumpRunning && !clamps.fluid && !clamps.a && !rinsebackComplete && !decannulated;
     if (manualPumpRunning && !negPressure && needEndDialysisFirst()) return;
+    // 返血に入ったあと（T字部を洗ったあと／自動返血の開始後）は、A側を開けたままポンプを回すと
+    // 患者さんのA側から血液を引いてしまうので、回させない
+    const inReturn = returnMode === 'manual' ? junctionFlushed : rinsebackStarted;
+    if (!manualPumpRunning && inReturn && clamps.a && !decannulated) {
+      playTone(220, 'sawtooth', 0.2);
+      showBubble(document.getElementById('clamp-a-bg'), rinseProgress < 50
+        ? t('<strong>A側（脱血）をクランプで閉じてください。</strong><br>いまはA側を落差で返している途中です（50%で完了）。A側を開けたままポンプを回すと、患者さんのA側から血液を引いてしまいます。返し終わってからA側を閉じ、ポンプを回します。',
+            '<strong>Shut the Arterial clamp first.</strong><br>The A-side is still being returned by gravity (done at 50%). Running the pump with the A-side open would draw blood from the patient. Shut the A-side after it is returned, then run the pump.')
+        : t('<strong>A側（脱血）をクランプで閉じてください。</strong><br>A側を開けたままポンプを回すと、患者さんのA側から血液を引いてしまいます。閉じてからポンプを回すと、V側の返血が始まります。',
+            '<strong>Shut the Arterial clamp first.</strong><br>Running the pump with the A-side open would draw blood from the patient. Shut it, then run the pump to start the V-side return.'), 6000);
+      return;
+    }
     manualPumpRunning = !manualPumpRunning;
     playTone(manualPumpRunning ? 680 : 400, 'sine', 0.08);
     updateFluidVisuals();
