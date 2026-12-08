@@ -293,6 +293,22 @@
           <circle class="port-visual" data-port="pump_to_achamber" cx="68" cy="36" r="6.5" fill="#e63946" stroke="#fff" stroke-width="2"/>
         </g>
 
+        <!-- 抗凝固薬（ヘパリン）シリンジポンプ：治療中は注入中。返血を始める前に止める（実際の停止時刻は指示どおり）
+             注入ラインは血液ポンプとAチャンバの間にある -->
+        <g id="heparin-btn" class="manual-pump-btn" transform="translate(155, 276)" onclick="heparinTap()">
+          <rect id="heparin-bg" x="0" y="0" width="100" height="50" rx="6" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+          <text id="heparin-title" x="6" y="13" fill="#334155" font-size="8.6" font-weight="bold">💉 抗凝固薬</text>
+          <g id="heparin-syringe">
+            <rect x="8" y="20" width="52" height="12" rx="2" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+            <rect id="heparin-liquid" x="10" y="22" width="22" height="8" fill="#fde68a"/>
+            <rect x="60" y="23" width="7" height="6" fill="#94a3b8"/>
+            <line x1="2" y1="26" x2="22" y2="26" stroke="#64748b" stroke-width="3"/>
+            <text id="heparin-drug" x="40" y="29" fill="#92400e" font-size="6.4" font-weight="bold" text-anchor="middle">ヘパリン</text>
+          </g>
+          <text id="heparin-status" x="94" y="44" fill="#059669" font-size="7.8" font-weight="bold" text-anchor="end">▶ 注入中</text>
+          <circle id="heparin-out" cx="50" cy="0" r="4.5" fill="#fde047" stroke="#fff" stroke-width="1.5"/>
+        </g>
+
         <!-- ポンプ 運転/停止 ボタン -->
         <g id="end-dialysis-btn" class="manual-pump-btn" transform="translate(120, 106)" onclick="endDialysis()">
           <rect id="end-dialysis-bg" x="0" y="0" width="104" height="26" rx="6" fill="#7f1d1d" stroke="#f87171" stroke-width="1.5"/>
@@ -524,7 +540,7 @@
 <script>
   // ===== 版番号と、開いたときの最新版チェック =====
   // アプリを直したら、この版番号を必ず上げる（例 2026-12-06a → 2026-12-06b）
-  const APP_VERSION = '2026-12-07b';
+  const APP_VERSION = '2026-12-08b';
   (function checkForNewerVersion() {
     document.addEventListener('DOMContentLoaded', () => {
       const lbl = document.getElementById('app-version-label');
@@ -576,6 +592,7 @@
   let junctionFlush = 0, junctionFlushed = false;   // 手動返血の最初：T字部（補液の合流部）をポンプ側へ洗う
   let handHygieneDone = false;
   let terminationComplete = false;
+  let anticoagStopped = false;       // 抗凝固薬（シリンジポンプ）を止めたか：返血を始める前に止める
 
   // クランプ状態（true = 開, false = 閉）
   const clamps = { fluid: false, a: true, aout: true, v: true, dial: true };
@@ -605,7 +622,7 @@
       `返血・抜針・止血シミュレーター v${APP_VERSION}`,
       `方式: ${returnMode === 'auto' ? '自動返血' : '手動返血'} / ${fluidSource === 'saline' ? '生食' : 'オンライン'} / 言語: ${currentLang}`,
       `進行: 透析終了=${dialysisEnded ? '済' : '未'} 返血 ${rinseProgress}%（開始=${rinsebackStarted ? '済' : '未'} 完了=${rinsebackComplete ? '済' : '未'}）`,
-      `終了手順: 抜針=${decannulated ? '済' : '未'} 針廃棄=${needleDisposed ? '済' : '未'} 止血=${hemostasisDone ? '済' : '未'} 回路廃棄=${circuitDisposed ? '済' : '未'} 清拭=${envCleaned ? '済' : '未'} 手指衛生=${handHygieneDone ? '済' : '未'} T字部=${junctionFlushed ? '済' : '未'}`,
+      `抗凝固薬=${anticoagStopped ? '停止' : '注入中'} 終了手順: 抜針=${decannulated ? '済' : '未'} 針廃棄=${needleDisposed ? '済' : '未'} 止血=${hemostasisDone ? '済' : '未'} 回路廃棄=${circuitDisposed ? '済' : '未'} 清拭=${envCleaned ? '済' : '未'} 手指衛生=${handHygieneDone ? '済' : '未'} T字部=${junctionFlushed ? '済' : '未'}`,
       `ポンプ: ${manualPumpRunning ? '運転' : '停止'}  クランプ: ${Object.entries(clamps).map(([k, v]) => k + '=' + (v ? '開' : '閉')).join(' ')}`,
       `レクチャー: ${lectureActive ? 'ON' : 'OFF'}`,
       `表示中の案内: ${(statusEl ? statusEl.textContent : '').trim().slice(0, 180)}`,
@@ -1089,6 +1106,7 @@
     dialysisEnded = true;
     playTone(560, 'sine', 0.12);
     updateEndDialysisButton();
+    stopAnticoagByConsole();
     renderTubes();
     updateUI();
   }
@@ -1126,6 +1144,45 @@
   }
   document.addEventListener('pointerdown', () => { if (bubbleEl && Date.now() - bubbleShownAt > 350) hideBubble(); }, true);
   window.addEventListener('resize', hideBubble);
+
+  // ===== 抗凝固薬（シリンジポンプ） =====
+  function heparinTap() {
+    if (isAnimating) return;
+    if (circuitDisposed) return;
+    if (anticoagStopped) {
+      showBubble(document.getElementById('heparin-bg'),
+        t('<strong>抗凝固薬は停止済みです。</strong><br>シリンジは回路と一緒に密閉して廃棄します。', '<strong>The anticoagulant is stopped.</strong><br>The syringe is sealed and disposed of with the circuit.'));
+      return;
+    }
+    anticoagStopped = true;
+    playTone(400, 'sine', 0.1);
+    updateHeparinUI();
+    renderTubes();
+    updateUI();
+    showBubble(document.getElementById('heparin-bg'),
+      t('<strong>抗凝固薬の注入を止めました。</strong><br>指示で終了前に止めるときの操作です。止めなくても、透析終了で装置が止めます。',
+        '<strong>Anticoagulant infusion stopped.</strong><br>Use this when the order says to stop it before the end. Otherwise the console stops it when HD ends.'), 6000);
+  }
+  function updateHeparinUI() {
+    const bg = document.getElementById('heparin-bg'), st = document.getElementById('heparin-status');
+    const gone = circuitDisposed;
+    document.getElementById('heparin-syringe').setAttribute('visibility', gone ? 'hidden' : 'visible');
+    document.getElementById('heparin-out').setAttribute('visibility', gone ? 'hidden' : 'visible');
+    bg.setAttribute('fill', anticoagStopped ? '#f1f5f9' : '#ecfdf5');
+    bg.setAttribute('stroke', anticoagStopped ? '#94a3b8' : '#10b981');
+    st.textContent = gone ? t('廃棄済', 'Disposed') : anticoagStopped ? t('■ 停止', '■ Stopped') : t('▶ 注入中', '▶ Infusing');
+    st.setAttribute('fill', anticoagStopped ? '#64748b' : '#059669');
+    document.getElementById('heparin-title').textContent = t('💉 抗凝固薬', '💉 Anticoagulant');
+    document.getElementById('heparin-drug').textContent = t('ヘパリン', 'Heparin');
+  }
+  // 透析終了で、装置が抗凝固薬の注入も止める（終了前に手で止めてあればそのまま）
+  function stopAnticoagByConsole() {
+    if (anticoagStopped) return;
+    anticoagStopped = true;
+    updateHeparinUI();
+    showBubble(document.getElementById('heparin-bg'),
+      t('<strong>透析終了で、装置が抗凝固薬の注入も止めました。</strong>', '<strong>Ending HD also stopped the anticoagulant infusion.</strong>'), 4500);
+  }
 
   function needEndDialysisFirst() {
     if (returnMode !== 'manual' || dialysisEnded || rinsebackStarted) return false;
@@ -1556,6 +1613,22 @@
       }
     ];
 
+    if (!circuitDisposed) {
+      const pa = getPortCenter('pump_to_achamber'), pb = getPortCenter('achamber_in');
+      const hr = document.getElementById('heparin-out').getBoundingClientRect();
+      if (pa && pb && hr.width) {
+        const ph = getSVGPoint(hr.left + hr.width / 2, hr.top + hr.height / 2);
+        const tx = (pa.x + pb.x) / 2, ty = (pa.y + pb.y) / 2 + 10;
+        const d = `M ${ph.x} ${ph.y} Q ${ph.x} ${(ph.y + ty) / 2}, ${tx} ${ty}`;
+        [['#0f172a', '6'], ['#fde047', '3']].forEach(([c, w]) => {
+          const el = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          el.setAttribute('d', d); el.setAttribute('fill', 'none'); el.setAttribute('stroke', c);
+          el.setAttribute('stroke-width', w); el.setAttribute('stroke-linecap', 'round'); el.style.pointerEvents = 'none';
+          tubesLayer.appendChild(el);
+        });
+      }
+    }
+
     lines.forEach(item => {
       if (!item.p1 || !item.p2) return;
       if (decannulated && item.role === 'patient') return;   // 抜針したら、腕の穿刺針へつながる線はなくなる
@@ -1673,6 +1746,7 @@
       errors.push(t('・【クランプ確認】装置がA側を患者へ返すので、A側（脱血）クランプを「開」にしてください。',
                     '• [Clamp] OPEN the Arterial clamp so the console can return the A-side.'));
     }
+
     if (errors.length > 0) {
       playTone(220, 'sawtooth', 0.25);
       showModal('error', t('🚨 自動返血 開始確認', '🚨 Auto Rinseback Check'), `<ul>${errors.map(e => `<li>${e}</li>`).join('')}</ul>`);
@@ -1680,6 +1754,7 @@
     }
     dialysisEnded = true;        // 自動返血を始めると、装置が透析（透析液・除水）も終了する
     updateEndDialysisButton();
+    stopAnticoagByConsole();
     manualPumpRunning = false;   // 装置がポンプを止め、まずA側を落差で返す
     autoVStarted = false;
     rinsebackStarted = true;
@@ -1910,14 +1985,15 @@
       }
       circuitDisposed = true;
       playTone(740, 'sine', 0.1);
+      updateHeparinUI();
       updateFluidVisuals();
       renderTubes();
       updateActionPanelUI();
       updateUI();
       showModal('success',
         t('④ 回路・ダイアライザ密閉廃棄 完了（Level 1E）', '④ Circuit & Dialyzer Sealed & Disposed'),
-        t('<p>使用済みのダイアライザ・血液回路（および血液付着ガーゼ等）は、残液が漏出・飛散しないよう<strong>閉鎖回路として密閉し、感染性廃棄物</strong>として処理しました。</p>',
-          '<p>Used dialyzer, blood tubing, and blood-soiled materials were <strong>sealed as a closed circuit to prevent leakage/spatter and disposed of as infectious waste</strong>.</p>')
+        t('<p>使用済みのダイアライザ・血液回路・抗凝固薬のシリンジ（および血液付着ガーゼ等）は、残液が漏出・飛散しないよう<strong>閉鎖回路として密閉し、感染性廃棄物</strong>として処理しました。</p>',
+          '<p>Used dialyzer, blood tubing, the anticoagulant syringe and blood-soiled materials were <strong>sealed as a closed circuit to prevent leakage/spatter and disposed of as infectious waste</strong>.</p>')
       );
       return;
     }
@@ -2246,6 +2322,7 @@
 
     document.getElementById('lbl-clamp-panel').textContent = t('クランプ・鉗子開閉操作 (タップ切替)', 'Clamps & Forceps Control (Tap to Toggle)');
     updateEndDialysisButton();
+    updateHeparinUI();
     document.getElementById('lbl-c-fluid').textContent = tf('補液/生食', 'Saline/Sub');
     document.getElementById('lbl-c-a').textContent = t('A側(脱血)', 'Arterial');
     document.getElementById('lbl-c-aout').textContent = t('Aチャン出口', 'A-Outlet');
@@ -2410,6 +2487,7 @@
     junctionFlush = 0; junctionFlushed = false;
     handHygieneDone = false;
     terminationComplete = false;
+    anticoagStopped = false;
 
     clamps.fluid = false;
     clamps.a = true;
