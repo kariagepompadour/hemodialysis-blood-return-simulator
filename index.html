@@ -540,7 +540,7 @@
 <script>
   // ===== 版番号と、開いたときの最新版チェック =====
   // アプリを直したら、この版番号を必ず上げる（例 2026-12-06a → 2026-12-06b）
-  const APP_VERSION = '2026-12-08b';
+  const APP_VERSION = '2026-12-08c';
   (function checkForNewerVersion() {
     document.addEventListener('DOMContentLoaded', () => {
       const lbl = document.getElementById('app-version-label');
@@ -1340,7 +1340,16 @@
     if (phase === 'J') {
       rinsebackStarted = true;
       junctionFlush = Math.min(100, junctionFlush + 12);   // 約1.2秒
-      if (junctionFlush >= 100) { junctionFlushed = true; playTone(700, 'sine', 0.08); }
+      if (junctionFlush >= 100) {
+        junctionFlushed = true; playTone(700, 'sine', 0.08);
+        // 次はポンプを止めてA側を落差で返す：ポンプのボタンを指して知らせる
+        setTimeout(() => {
+          if (junctionFlushed && rinseProgress === 0 && manualPumpRunning && returnMode === 'manual' && document.getElementById('result-modal').style.display !== 'flex')
+            showBubble(document.getElementById('manual-pump-bg'),
+              t('<strong>T字部が洗えました。</strong><br>ポンプを止めると、止まったローラーポンプが回路を閉じ、生食がA側（患者側）へ落差で流れて返血が始まります。',
+                '<strong>The Y-port is flushed.</strong><br>Stop the pump: the stopped roller pump occludes the tubing and saline flows to the A-side (patient) by gravity.'), 7000);
+        }, 150);
+      }
       stepped = true;
     } else if (phase === 'A') {
       if (returnMode === 'manual') rinsebackStarted = true;
@@ -2201,10 +2210,12 @@
                             `⏸ Rinseback stopped (${rinseProgress}%): set ${stall.join(', ')} to resume.`);
       }
       lcdTitle.textContent = returnMode === 'auto' ? tf('自動返血 実行中', 'Auto Rinseback Active') : tf('生食置換返血 実行中', 'Saline Rinseback Active');
-      lcdSub.textContent = stall.length ? t('⏸ 一時停止中', '⏸ Paused')
+      const waitPumpStop = returnMode === 'manual' && junctionFlushed && rinseProgress === 0 && manualPumpRunning;
+      lcdSub.textContent = waitPumpStop ? t('T字部洗浄済み', 'Y-port flushed')
+        : stall.length ? t('⏸ 一時停止中', '⏸ Paused')
         : returnMode === 'auto' ? (autoWaitingAClose() ? t('A側クランプ「閉」待ち', 'Waiting: SHUT Arterial') : rinseProgress < 50 ? t('A側 落差で返血中', 'A-side by gravity') : t('V側 ポンプで返血中', 'V-side by pump'))
         : (!junctionFlushed ? t('T字部 洗い流し中', 'Flushing Y-port') : rinseProgress < 50 ? t('A側(動脈側) 置換中', 'Displacing A-Side') : t('透析器・V側 置換中', 'Displacing V-Side'));
-      lcdSub2.textContent = t('患者観察・空気監視中', 'Observing patient & air');
+      lcdSub2.textContent = waitPumpStop ? t('→ ポンプを停止', '→ STOP the pump') : t('患者観察・空気監視中', 'Observing patient & air');
     } else if (!handHygieneDone) {
       p1.className = 'pill done'; p2.className = 'pill done'; p3.className = 'pill active'; p4.className = 'pill';
       mainBtn.textContent = t('✔ 終了・感染対策 完了確認', '✔ Verify Termination');
