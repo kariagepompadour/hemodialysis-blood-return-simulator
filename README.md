@@ -1,7 +1,7 @@
 # Hemodialysis Blood Return & Termination Simulator
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-![Platform](https://img.shields.io/badge/Platform-Web%20Browser%20(PC%20%2F%20Smartphone)-green)
+![Platform](https://img.shields.io/badge/Platform-Web%20Browser%20(PC%20%2F%20Tablet)-green)
 ![Language](https://img.shields.io/badge/Language-English%20%2F%20Japanese-orange)
 
 <table>
@@ -15,6 +15,8 @@ An interactive, browser-based educational simulator for practicing **hemodialysi
 Designed around **manual saline-displacement rinseback** to build foundational understanding for routine safety and emergency/disaster contingencies, while also allowing trainees to switch to **Auto Rinseback** and **Saline Bag / Online (dialysate)** fluid sources. Includes a **"💡 Lecture" button** that circles and blinks the next recommended control whenever a beginner gets stuck.
 
 **Live demo:** https://kariagepompadour.github.io/hemodialysis-blood-return-simulator/
+
+**Recommended:** a PC or tablet (it opens on a phone, but the screen is small and hard to operate)
 
 **Bug reports & feedback:** use the "📮 Feedback" button in the app, or [this form](https://docs.google.com/forms/d/e/1FAIpQLSeFubPbCMs8x3hFxMKXE5KsN56Ke3uGzG4L-SAMbI5nE-nPog/viewform) (we cannot promise individual replies)
 
@@ -39,14 +41,14 @@ Designed around **manual saline-displacement rinseback** to build foundational u
    - **Auto Rinseback Mode:** Experience automated rinseback sequences while verifying required clamp states and fluid supply. Starting auto rinseback also ends dialysis (dialysate flow and UF); the console holds the pump stopped while the A-side returns by gravity, then runs the pump to return the V-side once the Arterial clamp is shut.
 2. **"💡 Lecture" Button (Next-Step Spotlight)**
    - Whenever a trainee is unsure what to click next, toggling **"💡 Lecture"** highlights the exact next clamp, pump control, or termination button with a blinking ring and explains why. During observation steps (just watching and waiting), it circles the progress display instead of something to press.
-   - A start screen summarizes the flow and controls when the app opens ("Do not show this again" to skip). After the last step (hand hygiene) the completion screen opens directly, with "Start over" or continuing to the circuit setup & priming app.
+   - A start screen summarizes the flow and controls when the app opens ("Do not show this again" to skip). After the last step (hand hygiene) the completion screen opens directly, with "Start over" or continuing to the circuit setup & priming app. "◀ Setup app" in the header also switches at any time (it asks first if you are mid-practice).
 3. **Guideline-Aligned Termination, Hemostasis & Infection Control**
    - **Hand Hygiene & PPE:** Emphasizes hand hygiene before and after procedures, wearing fresh disposable gloves (plus gown/apron, mask, eye protection as indicated), and immediate glove disposal followed by hand hygiene.
    - **Decannulation & Hemostasis:** Covers pump stop, clamp closure, a blood pressure check before needle removal ("🩺 Measure BP" on the console), removing each needle by tapping it on the arm (or both at once with card ①), and thrill-preserving compression followed by gradual release and hemostasis check.
    - **Sealed Disposal & No Recapping:** Disposes used needles directly into a puncture-resistant container without recapping, seals used dialyzer/tubing as a closed circuit for infectious waste, cleans and disinfects the bed rails, over-bed table, chair and console exterior after every session with 0.05–0.1% sodium hypochlorite or similar (JADP GL Ch. 3-III, Level 1A; floors and walls need no disinfectant), and performs hand hygiene right after removing gloves.
    - **Step Order:** ① Decannulate → ② Sharps right away → ③ Hemostasis → ④ Seal & dispose circuit → ⑤ Clean bedside & console → ⑥ Gloves & hand hygiene. When needles are removed one at a time, each one can go into the sharps container right away with ②. Skipping ahead shows which step to do first.
 4. **Bilingual Interface (`EN / JP`) & Responsive Layout**
-   - Works across desktop landscape and mobile portrait viewports with instant language switching.
+   - Designed for PCs and tablets (it still opens without breaking on a phone in portrait), with instant language switching.
 
 ---
 
