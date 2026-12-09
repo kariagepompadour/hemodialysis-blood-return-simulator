@@ -130,7 +130,14 @@
   .modal-box {
     background: #1e293b; border: 2px solid #475569; border-radius: 12px;
     max-width: 520px; width: 100%; padding: 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+    max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); display: flex; flex-direction: column;
   }
+  .modal-body { overflow-y: auto; -webkit-overflow-scrolling: touch; min-height: 0; flex: 1 1 auto; }
+  .modal-close { flex: 0 0 auto; }
+  .modal-title { flex: 0 0 auto; }
+  svg [tabindex]:focus { outline: none; }
+  svg [tabindex]:focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
+
   .modal-box.success { border-color: var(--accent-green); }
   .next-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
   .next-actions .na-btn { flex: 1 1 200px; padding: 10px 12px; border-radius: 8px; font-weight: bold; font-size: 0.92rem;
@@ -554,7 +561,7 @@
 <script>
   // ===== 版番号と、開いたときの最新版チェック =====
   // アプリを直したら、この版番号を必ず上げる（例 2026-12-06a → 2026-12-06b）
-  const APP_VERSION = '2026-12-09a';
+  const APP_VERSION = '2026-12-09b';
   (function checkForNewerVersion() {
     document.addEventListener('DOMContentLoaded', () => {
       const lbl = document.getElementById('app-version-label');
@@ -562,7 +569,8 @@
       if (typeof fitSvgTexts === 'function') requestAnimationFrame(fitSvgTexts);
     });
     // 新版へ切り替えるときに付けた ?v=… は、表示後にアドレス欄から消す
-    if (/[?&]v=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
+    const langQ = (location.search.match(/[?&]lang=(ja|en)\b/) || [])[1];
+    if (/[?&]v=/.test(location.search)) history.replaceState(null, '', location.pathname + (langQ ? '?lang=' + langQ : '') + location.hash);
     if (location.protocol === 'file:') return;          // 手元のファイルを直接開いたときは確認しない
     // キャッシュを使わずに自分のページを取り寄せ、書かれている版番号と比べる（同じサイト内だけ・何も送らない）
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' })
@@ -574,7 +582,7 @@
           if (sessionStorage.getItem('hdsim-update-tried') === m[1]) return;
           sessionStorage.setItem('hdsim-update-tried', m[1]);
         } catch (e) { return; }
-        location.replace(location.pathname + '?v=' + m[1] + location.hash);
+        location.replace(location.pathname + '?v=' + m[1] + (langQ ? '&lang=' + langQ : '') + location.hash);
       })
       .catch(() => {});                                   // 電波が悪い・オフラインのときはそのまま使う
   })();
@@ -600,6 +608,8 @@
   let rinseProgress = 0;           // 0〜100%（0〜50%: A側置換、50〜100%: 透析器〜V側置換）
   let decannulated = false;
   const needleOut = { a: false, v: false };   // 1本ずつ抜針（両方抜いたら decannulated）
+  const needleBinned = { a: false, v: false };  // 抜いた針を廃棄したか（両方廃棄したら needleDisposed）
+  let afterRinseHintTimer = null;
   let bpMeasured = false;                     // 返血後・抜針前の血圧測定
   let afterRinseHintPending = false;
   let hemostasisDone = false;
@@ -655,6 +665,7 @@
   }
 
   function setLang(lang) {
+    hideBubble();
     currentLang = lang;
     document.getElementById('lang-ja').classList.toggle('lang-active', lang === 'ja');
     document.getElementById('lang-en').classList.toggle('lang-active', lang === 'en');
@@ -694,6 +705,7 @@
   }
   document.addEventListener('DOMContentLoaded', () => {
     bindNeedleTaps();
+    enableKeyboardControls([[document.getElementById('needle-a-group'), () => decannulate('a')], [document.getElementById('needle-v-group'), () => decannulate('v')]]);
     applyLangParam();
     setTimeout(() => { if (introSkipped()) showStartHint(); else showIntro(); }, 700);
   });
@@ -853,7 +865,7 @@
             };
           }
           return {
-            svgEl: document.getElementById('needle-a-box'), pad: 10,
+            svgEl: document.getElementById('lcd-rb-disp'), pad: 10,
             msg: tf('💡 レクチャー: 装置がポンプを止め、A側は落差で生食を返しています（50%で完了）。患者状態・穿刺部を観察してください',
                     '💡 Lecture: The console holds the pump stopped; the A-side returns by gravity (done at 50%). Observe the patient & site.')
           };
@@ -903,6 +915,11 @@
             return { svgEl: document.getElementById('clamp-v-bg'), pad: 12,
               msg: t('💡 レクチャー(1/4): 「V側(返血)」クランプを「開」にしてください', '💡 Lecture (1/4): OPEN the "Venous" clamp.') };
           }
+          if (!manualPumpRunning && !clamps.a && !clamps.fluid) {
+            return { svgEl: document.getElementById('clamp-a-bg'), pad: 12,
+              msg: t('💡 レクチャー(1/4): ポンプを回す前に「A側(脱血)」クランプを「開」に戻してください（補液もA側も閉じたまま回すと、回路が陰圧になります）',
+                     '💡 Lecture (1/4): Before running the pump, OPEN the "Arterial" clamp again (running with both the fluid line and A-side shut creates negative pressure).') };
+          }
           if (!manualPumpRunning) {
             return { svgEl: document.getElementById('manual-pump-bg'), pad: 14,
               msg: t('💡 レクチャー(1/4): T字部（補液の合流部）を洗うため、ポンプは回したままにします。「ポンプ: 停止中」をタップして「運転中」に戻してください',
@@ -942,7 +959,7 @@
             };
           }
           return {
-            svgEl: document.getElementById('needle-a-box'),
+            svgEl: document.getElementById('lcd-rb-disp'),
             pad: 10,
             msg: tf('💡 レクチャー: A側(動脈側)の生食置換中です（50%で完了）。止まったローラーポンプは回路をしごいて閉じているので、生食はポンプより先へは流れず、A側（患者側）へ流れます。患者状態・穿刺部を観察してください',
                    '💡 Lecture: Arterial-side displacement in progress (completes at 50%). A stopped roller pump occludes the tubing, so saline cannot pass the pump and flows toward the patient (A-side). Observe the patient & site.')
@@ -1021,6 +1038,12 @@
         return { svgEl: document.getElementById('bp-bg'), pad: 10,
           msg: t('💡 レクチャー: 抜針の前に、装置の「🩺 血圧測定」で血圧を確かめてください（シャントのない側の腕で測ります）',
                  '💡 Lecture: Before removing the needles, check the BP with "🩺 Measure BP" (on the arm without the fistula).') };
+      }
+      const unbinned = ['a', 'v'].find(sd => needleOut[sd] && !needleBinned[sd]);
+      if (unbinned) {
+        return { svgEl: document.getElementById('act-bg-2'), pad: 12,
+          msg: t('💡 レクチャー: 抜いた針は置いたままにせず、すぐ「② 針を直ちに耐貫通性容器へ」で廃棄してください（その間も穿刺部は圧迫）',
+                 '💡 Lecture: Do not leave the removed needle lying around: dispose of it now with "② Sharps Container Now" (keep pressure on the site).') };
       }
       const nx = needleOut.a ? 'v' : 'a';
       return {
@@ -1217,6 +1240,16 @@
     document.getElementById('bp-bg').setAttribute('stroke', bpMeasured ? '#34d399' : '#60a5fa');
     document.getElementById('bp-txt').textContent = bpMeasured ? t('🩺 124/68 ✓', '🩺 124/68 ✓') : t('🩺 血圧測定', '🩺 Measure BP');
   }
+  const stripLecture = (m) => m.replace(/^💡\s*(レクチャー|Lecture)[^:：]*[:：]\s*/, '');
+  // 返血後：レクチャーと同じ順番（ポンプ停止 → A/V閉 → 血圧 → 抜針）で次の一手を指す
+  function bubbleNextAfterRinse(head) {
+    if (!rinsebackComplete || decannulated) return;
+    if (document.getElementById('result-modal').style.display === 'flex') return;
+    const h = getNextLectureStep();
+    const el = h && (h.svgEl || h.domEl);
+    if (!el) return;
+    showBubble(el, (head || '') + stripLecture(h.msg), 8000);
+  }
   function bubbleMeasureBP() {
     showBubble(document.getElementById('bp-bg'),
       t('<strong>返血が終わりました。抜針の前に血圧を測ります。</strong><br>装置の「🩺 血圧測定」を押します（シャントのない側の腕で測ります）。',
@@ -1238,9 +1271,8 @@
       showBubble(document.getElementById('bp-bg'), t('<strong>血圧 124/68 mmHg・脈拍 72/分</strong>', '<strong>BP 124/68 mmHg, pulse 72/min</strong>'));
       return;
     }
-    showBubble(document.getElementById(needleOut.a ? 'needle-v-box' : 'needle-a-box'),
-      t('<strong>血圧 124/68 mmHg・脈拍 72/分 → 問題ありません。</strong><br>抜針します。腕の穿刺針をタップして抜きます（下の「① 動・静脈 抜針」でも両方まとめて抜けます）。',
-        '<strong>BP 124/68 mmHg, pulse 72/min: no problem.</strong><br>Remove the needles: tap a needle on the arm (or "① Remove A/V Needles" below for both).'), 8000);
+    clearTimeout(afterRinseHintTimer); afterRinseHintTimer = null;
+    bubbleNextAfterRinse(t('<strong>血圧 124/68 mmHg・脈拍 72/分 → 問題ありません。</strong><br>', '<strong>BP 124/68 mmHg, pulse 72/min: no problem.</strong><br>'));
   }
 
   // ===== 抜針（腕の針をタップ／ドラッグで1本ずつ、または①カードで両方） =====
@@ -1295,11 +1327,10 @@
     renderTubes();
     updateUI();
     if (!decannulated) {
-      const other = which === 'a' ? 'v' : 'a';
-      showBubble(document.getElementById(`needle-${other}-box`),
+      showBubble(document.getElementById('act-bg-2'),
         which === 'a'
-          ? t('<strong>A側（動脈側）を抜針しました。</strong><br>続けてV側（静脈側）の針もタップして抜きます。', '<strong>Arterial needle removed.</strong><br>Now tap the venous needle to remove it.')
-          : t('<strong>V側（静脈側）を抜針しました。</strong><br>続けてA側（動脈側）の針もタップして抜きます。', '<strong>Venous needle removed.</strong><br>Now tap the arterial needle to remove it.'), 6000);
+          ? t('<strong>A側（動脈側）を抜針しました。</strong><br>抜いた針は置いたままにせず、すぐ「② 針を直ちに耐貫通性容器へ」で廃棄します（その間も穿刺部は圧迫）。そのあとV側の針を抜きます。', '<strong>Arterial needle removed.</strong><br>Dispose of it right away with "② Sharps Container Now" (keep pressure on the site), then remove the venous needle.')
+          : t('<strong>V側（静脈側）を抜針しました。</strong><br>抜いた針は置いたままにせず、すぐ「② 針を直ちに耐貫通性容器へ」で廃棄します（その間も穿刺部は圧迫）。そのあとA側の針を抜きます。', '<strong>Venous needle removed.</strong><br>Dispose of it right away with "② Sharps Container Now" (keep pressure on the site), then remove the arterial needle.'), 7000);
       return;
     }
     showModal('success',
@@ -1315,14 +1346,38 @@
            <p style="margin:0">The guideline sets no order. Some units' manuals say to remove the arterial needle first: keeping the venous needle in until last is explained as leaving a route for fluids if the BP drops.</p>
          </div>`));
   }
+
+  // キーボードだけでも操作できるように：押せる図形を Tab で選べるようにし、Enter・スペースで押す
+  function enableKeyboardControls(extra) {
+    const bind = (el, fire) => {
+      if (el.hasAttribute('data-kb')) return;
+      el.setAttribute('data-kb', '1'); el.setAttribute('tabindex', '0'); el.setAttribute('role', 'button');
+      el.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault(); e.stopPropagation();
+        fire();
+      });
+    };
+    document.querySelectorAll('svg [onclick]').forEach(el => bind(el, () => el.dispatchEvent(new MouseEvent('click', { bubbles: true }))));
+    (extra || []).forEach(([el, fire]) => el && bind(el, fire));
+  }
+
   // 針を押して（タップでも、ドラッグして引き抜いても）抜針
   let needlePress = null;
   function bindNeedleTaps() {
     ['a', 'v'].forEach(sd => {
-      document.getElementById(`needle-${sd}-group`).addEventListener('pointerdown', (e) => { e.stopPropagation(); needlePress = sd; });
+      document.getElementById(`needle-${sd}-group`).addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        if (!needlePress) needlePress = { sd, id: e.pointerId };
+      });
     });
-    window.addEventListener('pointerup', () => { if (needlePress) { const sd = needlePress; needlePress = null; decannulate(sd); } });
-    window.addEventListener('pointercancel', () => { needlePress = null; });
+    window.addEventListener('pointerup', (e) => {
+      if (!needlePress || e.pointerId !== needlePress.id) return;
+      const sd = needlePress.sd; needlePress = null;
+      if (document.getElementById('result-modal').style.display === 'flex') return;
+      decannulate(sd);
+    });
+    window.addEventListener('pointercancel', (e) => { if (needlePress && e.pointerId === needlePress.id) needlePress = null; });
   }
 
   function needEndDialysisFirst() {
@@ -1366,6 +1421,14 @@
       showBubble(document.getElementById('manual-pump-bg'),
         tf('<strong>補液は、ポンプを回したまま開けます。</strong><br>血流を下げて運転を続け、T字部（補液の合流部）の空気・血液をポンプ側へ移してから、ポンプを止めてA側を返します。',
            '<strong>Open the fluid line with the pump still running.</strong><br>Keep a low blood flow so the air and blood at the Y-port move toward the pump, then stop the pump to return the A-side.'));
+      return;
+    }
+    const inReturnNow = returnMode === 'manual' ? junctionFlushed : rinsebackStarted;
+    if (key === 'a' && !clamps.a && manualPumpRunning && inReturnNow) {
+      playTone(220, 'sawtooth', 0.2);
+      showBubble(document.getElementById('manual-pump-bg'),
+        t('<strong>ポンプを回したまま、A側を開けません。</strong><br>返血の途中でA側を開けると、ポンプが患者さんのA側から血液を引いてしまいます。開ける必要があるときは、先にポンプを止めます。',
+          '<strong>Do not open the A-side with the pump running.</strong><br>During rinseback, opening it lets the pump draw blood from the patient. Stop the pump first if you need to open it.'), 6000);
       return;
     }
     clamps[key] = !clamps[key];
@@ -1499,7 +1562,7 @@
         setTimeout(() => {
           if (junctionFlushed && rinseProgress === 0 && manualPumpRunning && returnMode === 'manual' && document.getElementById('result-modal').style.display !== 'flex')
             showBubble(document.getElementById('manual-pump-bg'),
-              t('<strong>T字部が洗えました。</strong><br>ポンプを止めると、止まったローラーポンプが回路を閉じ、生食がA側（患者側）へ落差で流れて返血が始まります。',
+              tf('<strong>T字部が洗えました。</strong><br>ポンプを止めると、止まったローラーポンプが回路を閉じ、生食がA側（患者側）へ落差で流れて返血が始まります。',
                 '<strong>The Y-port is flushed.</strong><br>Stop the pump: the stopped roller pump occludes the tubing and saline flows to the A-side (patient) by gravity.'), 7000);
         }, 150);
       }
@@ -1546,6 +1609,7 @@
   function showRinseDoneModal() {
     rinseNoticeTimer = null;
     if (!rinsebackComplete || decannulated) return;   // リセット後などに古い完了通知を出さない
+    if (document.getElementById('result-modal').style.display === 'flex') { pendingRinseDone = true; return; }   // 読んでいるダイアログを上書きしない
     afterRinseHintPending = true;
           showModal('success',
           tf('💧 生食置換返血 完了！次は抜針・止血・廃棄へ', '💧 Saline Rinseback Complete! Next: Decannulation & Care'),
@@ -1874,6 +1938,8 @@
         playTone(520, 'sine', 0.06);
         showBubble(document.getElementById('btn-main-action'), autoWaitingAClose()
           ? t('<strong>A側の返血が終わりました。</strong><br>「A側(脱血)」クランプを「閉」にすると、装置がV側を返血します。', '<strong>The A-side return is finished.</strong><br>SHUT the Arterial clamp and the console returns the V-side.')
+          : (rinseProgress >= 50 && !manualPumpRunning)
+            ? t('<strong>ポンプが止まっているので、V側の返血が止まっています。</strong><br>「ポンプ: 停止中」をタップして運転に戻すと再開します。', '<strong>The pump is stopped, so the V-side return has paused.</strong><br>Tap "Pump: STOPPED" to run it and resume.')
           : stall.length
             ? t(`<strong>自動返血が一時停止しています。</strong><br>${stall.join('・')} を確認してください。`, `<strong>Auto rinseback is paused.</strong><br>Check ${stall.join(', ')}.`)
             : tf(`<strong>装置が返血しています（${rinseProgress}%）。</strong><br>患者さんの状態・穿刺部・空気混入を観察します。`, `<strong>The console is returning blood (${rinseProgress}%).</strong><br>Observe the patient, the sites and for air.`));
@@ -2011,14 +2077,19 @@
 
   function hemoStatusText() {
     if (hemostasisDone) return t('スリルOK・止血確認済', 'Thrill OK / Hemostasis');
-    if (!decannulated) return t('未抜針', 'Not Removed');
+    if (!decannulated) {
+      if (needleOut.a) return t('A側抜針済・V側留置中', 'A out / V in place');
+      if (needleOut.v) return t('V側抜針済・A側留置中', 'V out / A in place');
+      return t('未抜針', 'Not Removed');
+    }
     return needleDisposed ? t('針廃棄済→圧迫止血へ', 'Sharps done -> Press') : t('抜針完了→針廃棄→止血へ', 'Removed -> Sharps -> Press');
   }
 
   function performTerminationAction(action) {
     if (isAnimating) return;
     if (rinsebackComplete && termDone(action)) return;   // 済んだ手順はもう一度押しても何もしない
-    if (rinsebackComplete && action !== 'decannulate') {
+    const oneNeedleOut = needleOut.a || needleOut.v;
+    if (rinsebackComplete && action !== 'decannulate' && !(action === 'needle_waste' && oneNeedleOut)) {
       const missing = TERM_ORDER.slice(0, TERM_ORDER.indexOf(action)).find(a => !termDone(a));
       if (missing) {
         playTone(220, 'sawtooth', 0.2);
@@ -2086,9 +2157,28 @@
     }
 
     if (action === 'needle_waste') {
-      if (!decannulated) {
+      if (!needleOut.a && !needleOut.v) {
         playTone(220, 'sawtooth', 0.2);
         showModal('error', t('⚠️ 順序確認', '⚠️ Step Order'), t('<p>先に<strong>「① 動・静脈 抜針」</strong>を行ってください。</p>', '<p>Complete <strong>① Decannulation</strong> first.</p>'));
+        return;
+      }
+      const toBin = ['a', 'v'].filter(sd => needleOut[sd] && !needleBinned[sd]);
+      if (!toBin.length) {
+        const rest = needleOut.a ? 'v' : 'a';
+        showBubble(document.getElementById(`needle-${rest}-box`),
+          rest === 'v' ? t('<strong>抜いた針は廃棄済みです。</strong><br>V側の針を抜いたら、またすぐ②で廃棄します。', '<strong>The removed needle is already disposed of.</strong><br>Remove the venous needle, then dispose of it with ② right away.')
+                       : t('<strong>抜いた針は廃棄済みです。</strong><br>A側の針を抜いたら、またすぐ②で廃棄します。', '<strong>The removed needle is already disposed of.</strong><br>Remove the arterial needle, then dispose of it with ② right away.'));
+        return;
+      }
+      toBin.forEach(sd => { needleBinned[sd] = true; });
+      if (!(needleBinned.a && needleBinned.v)) {
+        const rest = needleBinned.a ? 'v' : 'a';
+        playTone(740, 'sine', 0.1);
+        document.getElementById('lbl-hemo-status').textContent = hemoStatusText();
+        updateActionPanelUI(); updateUI();
+        showBubble(document.getElementById(`needle-${rest}-box`),
+          rest === 'v' ? t('<strong>A側の針を耐貫通性容器へ廃棄しました（リキャップなし）。</strong><br>続けてV側の針を抜き、またすぐ②で廃棄します。', '<strong>Arterial needle disposed of (no recapping).</strong><br>Now remove the venous needle and dispose of it with ② right away.')
+                       : t('<strong>V側の針を耐貫通性容器へ廃棄しました（リキャップなし）。</strong><br>続けてA側の針を抜き、またすぐ②で廃棄します。', '<strong>Venous needle disposed of (no recapping).</strong><br>Now remove the arterial needle and dispose of it with ② right away.'), 7000);
         return;
       }
       needleDisposed = true;
@@ -2129,6 +2219,7 @@
     if (action === 'env_clean') {
       envCleaned = true;
       playTone(740, 'sine', 0.1);
+      updateFluidVisuals();
       updateActionPanelUI();
       updateUI();
       showModal('success',
@@ -2234,7 +2325,8 @@
     setCard(1, decannulated,
       needleOut.a ? t('A側 抜針済', 'A-side out') : needleOut.v ? t('V側 抜針済', 'V-side out')
       : (rinsebackComplete && !bpMeasured) ? t('🩺 先に血圧測定', '🩺 Measure BP first') : t('待機中', 'Pending'));
-    setCard(2, needleDisposed, t('待機中', 'Pending'));
+    setCard(2, needleDisposed,
+      needleBinned.a ? t('A側 廃棄済', 'A-side done') : needleBinned.v ? t('V側 廃棄済', 'V-side done') : t('待機中', 'Pending'));
     setCard(3, hemostasisDone, t('待機中', 'Pending'));
     setCard(4, circuitDisposed, t('待機中', 'Pending'));
     setCard(5, envCleaned, t('待機中', 'Pending'));
@@ -2249,8 +2341,12 @@
   function getSafetyAlarm() {
     if (rinsebackComplete || decannulated) return '';
     if (manualPumpRunning && !clamps.fluid && !clamps.a) {
-      return tf('⚠️ 補液/生食ラインもA側も閉じたままポンプが運転しています（回路内陰圧・空気誤入の危険）。A側を「開」に戻すか、ポンプを停止してください',
-               '⚠️ Pump is RUNNING with both Saline/Sub and Arterial clamps SHUT (negative pressure / air-entry risk). Reopen the Arterial clamp or stop the pump.');
+      const inRet = returnMode === 'manual' ? junctionFlushed : rinsebackStarted;
+      return inRet
+        ? tf('⚠️ 補液/生食ラインもA側も閉じたままポンプが運転しています（回路内陰圧・空気誤入の危険）。ポンプを停止してください',
+             '⚠️ Pump is RUNNING with both Saline/Sub and Arterial clamps SHUT (negative pressure / air-entry risk). Stop the pump.')
+        : tf('⚠️ 補液/生食ラインもA側も閉じたままポンプが運転しています（回路内陰圧・空気誤入の危険）。A側を「開」に戻すか、ポンプを停止してください',
+             '⚠️ Pump is RUNNING with both Saline/Sub and Arterial clamps SHUT (negative pressure / air-entry risk). Reopen the Arterial clamp or stop the pump.');
     }
     if (returnMode === 'auto' && rinsebackStarted && rinseProgress < 100 && !autoWaitingAClose()) {
       const need = rinseStallItems();
@@ -2284,7 +2380,8 @@
                'STEP 1: First press "■ End HD", then open Saline/Sub with the pump running to flush the Y-port, stop the pump to return the A-side by gravity, then shut the A-side and run the pump for the V-side.'))
         : tf('STEP1: 補液(生食/置換)・A側・Aチャン出口・V側が「開」であることを確認し、「▶ 自動返血スタート」を押してください（装置がA側は落差、V側はポンプで返血します）',
             'STEP 1: Verify Saline/Sub, Arterial, A-Outlet and Venous are OPEN, then click "▶ Start Auto Rinseback" (A-side by gravity, V-side by pump).');
-      lcdTitle.textContent = dialysisEnded || returnMode === 'auto' ? t('治療終了・返血準備', 'End HD / Rinseback Prep') : t('透析中（治療時間終了）', 'HD Running (Time Up)');
+      lcdTitle.textContent = dialysisEnded ? t('治療終了・返血準備', 'End HD / Rinseback Prep')
+        : returnMode === 'auto' ? t('透析中（自動返血の待機）', 'HD Running (Auto Rinseback Ready)') : t('透析中（治療時間終了）', 'HD Running (Time Up)');
       if (returnMode === 'manual' && !dialysisEnded) {
         lcdSub.textContent = t('「■ 透析終了」を押して', 'Press "■ End HD" to stop');
         lcdSub2.textContent = t('透析液・除水を止める', 'dialysate flow & UF');
@@ -2337,7 +2434,7 @@
       const waitPumpStop = returnMode === 'manual' && junctionFlushed && rinseProgress === 0 && manualPumpRunning;
       lcdSub.textContent = waitPumpStop ? t('T字部洗浄済み', 'Y-port flushed')
         : stall.length ? t('⏸ 一時停止中', '⏸ Paused')
-        : returnMode === 'auto' ? (autoWaitingAClose() ? t('A側クランプ「閉」待ち', 'Waiting: SHUT Arterial') : rinseProgress < 50 ? t('A側 落差で返血中', 'A-side by gravity') : t('V側 ポンプで返血中', 'V-side by pump'))
+        : returnMode === 'auto' ? (autoWaitingAClose() ? t('A側クランプ「閉」待ち', 'Waiting: SHUT Arterial') : rinseProgress < 50 ? t('A側 落差で返血中', 'A-side by gravity') : !manualPumpRunning ? t('ポンプ停止中→運転で再開', 'Pump stopped: RUN to resume') : t('V側 ポンプで返血中', 'V-side by pump'))
         : (!junctionFlushed ? t('T字部 洗い流し中', 'Flushing Y-port') : rinseProgress < 50 ? t('A側(動脈側) 置換中', 'Displacing A-Side') : t('透析器・V側 置換中', 'Displacing V-Side'));
       lcdSub2.textContent = waitPumpStop ? t('→ ポンプを停止', '→ STOP the pump') : t('患者観察・空気監視中', 'Observing patient & air');
     } else if (!handHygieneDone) {
@@ -2420,7 +2517,7 @@
     document.getElementById('pill-4').textContent = t('4.手袋脱衣・手指衛生', '4.Gloves & Hygiene');
     document.getElementById('btn-guide').textContent = showGuide ? t('ガイド: ON', 'Guide: ON') : t('ガイド: OFF', 'Guide: OFF');
     document.getElementById('btn-reset').textContent = t('リセット', 'Reset');
-    document.getElementById('modal-close-btn').textContent = t('閉じる', 'Close');
+    document.getElementById('modal-close-btn').textContent = introOpen ? t('はじめる', 'Start') : t('閉じる', 'Close');
 
     document.getElementById('lbl-arm-title').textContent = t('患者AVFシャント腕', 'Patient AV Fistula Arm');
     document.getElementById('lbl-arm-sub').textContent = decannulated ? t('抜針・止血ケア中', 'Post-Decannulation Care') : t('透析終了・返血待機中', 'End HD / Rinseback Ready');
@@ -2602,9 +2699,10 @@
 
   // ===== 開始画面（開いたとき）・完了画面の次の一手・紙吹雪 =====
   const INTRO_KEY = 'hdReturnSimIntroSkip';
-  let introOpen = false;
+  var introOpen = false;
   function introSkipped() { try { return localStorage.getItem(INTRO_KEY) === '1'; } catch (e) { return false; } }
   function showIntro() {
+    if (document.getElementById('result-modal').style.display === 'flex') return;
     showModal('success', introTitle(), introBody() +
       `<label class="intro-skip"><input type="checkbox" id="intro-skip-chk"> ${t('次から表示しない', 'Do not show this again')}</label>`);
     introOpen = true;
@@ -2631,9 +2729,12 @@
     </div>`;
   }
   // 完了の紙吹雪（2〜3秒で消える。動きを減らす設定の人には出さない）
+  function removeConfetti() { const old = document.getElementById('confetti-canvas'); if (old) old.remove(); }
   function launchConfetti() {
     try { if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {}
+    removeConfetti();
     const cv = document.createElement('canvas');
+    cv.id = 'confetti-canvas';
     cv.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483000';
     document.body.appendChild(cv);
     const dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight;
@@ -2660,7 +2761,7 @@
         else ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.sw)) + 1);
         ctx.restore();
       });
-      if (el < DUR + FADE) requestAnimationFrame(frame); else cv.remove();
+      if (el < DUR + FADE && cv.isConnected) requestAnimationFrame(frame); else cv.remove();
     })(t0);
   }
 
@@ -2672,7 +2773,7 @@
       <ol class="intro-flow" style="margin-top:0">
         <li>「■ 透析終了」で透析を終え、返血の準備をする</li>
         <li>生食で返血する（T字部 → A側を落差で → A側を閉じてV側をポンプで）</li>
-        <li>血圧を測って抜針・止血し、針と回路を廃棄、ベッド周囲と装置を清拭消毒</li>
+        <li>血圧を測って抜針 → 針をすぐ廃棄 → 止血 → 回路を廃棄 → ベッド周囲と装置を清拭消毒</li>
         <li>手袋を外して手指衛生でクリア</li>
       </ol>
       <p style="margin-bottom:2px"><strong>操作</strong></p>
@@ -2688,7 +2789,7 @@
       <ol class="intro-flow" style="margin-top:0">
         <li>Press "■ End HD" and get ready for rinseback</li>
         <li>Return the blood with saline (Y-port → A-side by gravity → shut A, V-side by the pump)</li>
-        <li>Check the BP, remove the needles and stop the bleeding, dispose of needles and circuit, clean the bedside and console</li>
+        <li>Check the BP, remove the needles → dispose of them at once → stop the bleeding → dispose of the circuit → clean the bedside and console</li>
         <li>Remove gloves and perform hand hygiene to finish</li>
       </ol>
       <p style="margin-bottom:2px"><strong>Controls</strong></p>
@@ -2706,7 +2807,11 @@
     if (introOpen) finishIntro();
     if (afterRinseHintPending) {
       afterRinseHintPending = false;
-      if (rinsebackComplete && !bpMeasured && !decannulated) setTimeout(bubbleMeasureBP, 200);
+      clearTimeout(afterRinseHintTimer);
+      if (rinsebackComplete && !decannulated) afterRinseHintTimer = setTimeout(() => {
+        afterRinseHintTimer = null;
+        if (!bpMeasured) bubbleNextAfterRinse(t('<strong>返血が終わりました。</strong><br>', '<strong>Rinseback is done.</strong><br>'));
+      }, 200);
     }
     if (pendingRinseDone && rinsebackComplete && !decannulated) { pendingRinseDone = false; rinseNoticeTimer = setTimeout(showRinseDoneModal, 120); }
     else pendingRinseDone = false;
@@ -2723,7 +2828,10 @@
     rinseProgress = 0;
     decannulated = false;
     needleOut.a = false; needleOut.v = false;
+    needleBinned.a = false; needleBinned.v = false;
     bpMeasured = false; afterRinseHintPending = false;
+    clearTimeout(afterRinseHintTimer); afterRinseHintTimer = null;
+    needlePress = null;
     document.getElementById('needle-a-box').setAttribute('fill', '#fee2e2');
     document.getElementById('needle-v-box').setAttribute('fill', '#dbeafe');
     hemostasisDone = false;

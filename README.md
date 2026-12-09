@@ -44,7 +44,7 @@ Designed around **manual saline-displacement rinseback** to build foundational u
    - **Hand Hygiene & PPE:** Emphasizes hand hygiene before and after procedures, wearing fresh disposable gloves (plus gown/apron, mask, eye protection as indicated), and immediate glove disposal followed by hand hygiene.
    - **Decannulation & Hemostasis:** Covers pump stop, clamp closure, a blood pressure check before needle removal ("🩺 Measure BP" on the console), removing each needle by tapping it on the arm (or both at once with card ①), and thrill-preserving compression followed by gradual release and hemostasis check.
    - **Sealed Disposal & No Recapping:** Disposes used needles directly into a puncture-resistant container without recapping, seals used dialyzer/tubing as a closed circuit for infectious waste, cleans and disinfects the bed rails, over-bed table, chair and console exterior after every session with 0.05–0.1% sodium hypochlorite or similar (JADP GL Ch. 3-III, Level 1A; floors and walls need no disinfectant), and performs hand hygiene right after removing gloves.
-   - **Step Order:** ① Decannulate → ② Sharps right away → ③ Hemostasis → ④ Seal & dispose circuit → ⑤ Clean bedside & console → ⑥ Gloves & hand hygiene. Skipping ahead shows which step to do first.
+   - **Step Order:** ① Decannulate → ② Sharps right away → ③ Hemostasis → ④ Seal & dispose circuit → ⑤ Clean bedside & console → ⑥ Gloves & hand hygiene. When needles are removed one at a time, each one can go into the sharps container right away with ②. Skipping ahead shows which step to do first.
 4. **Bilingual Interface (`EN / JP`) & Responsive Layout**
    - Works across desktop landscape and mobile portrait viewports with instant language switching.
 
