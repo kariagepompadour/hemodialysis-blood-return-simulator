@@ -44,7 +44,7 @@ Designed around **manual saline-displacement rinseback** to build foundational u
    - A start screen summarizes the flow and controls when the app opens ("Do not show this again" to skip). After the last step (hand hygiene) the completion screen opens directly, with "Start over" or continuing to the circuit setup & priming app. "◀ Setup app" in the header also switches at any time (it asks first if you are mid-practice).
 3. **Guideline-Aligned Termination, Hemostasis & Infection Control**
    - **Hand Hygiene & PPE:** Emphasizes hand hygiene before and after procedures, wearing fresh disposable gloves (plus gown/apron, mask, eye protection as indicated), and immediate glove disposal followed by hand hygiene.
-   - **Decannulation & Hemostasis:** Covers pump stop, clamp closure, a blood pressure check before needle removal ("🩺 Measure BP" on the console), removing each needle by tapping it on the arm (or both at once with card ①), and thrill-preserving compression followed by gradual release and hemostasis check.
+   - **Decannulation & Hemostasis:** Covers pump stop, clamp closure, a blood pressure check before needle removal ("🩺 Measure BP" on the console), removing each needle by tapping it on the arm (or both at once with card ①), and thrill-preserving compression (~5 min) followed by gradual release (5–10 min) and a hemostasis check at ~15 min -- plus, on the completion screen, gauze sizing (folded in thirds, then thirds again) and three-finger pressure, what to check if bleeding continues past 15 minutes, and the main causes of re-bleeding.
    - **Sealed Disposal & No Recapping:** Disposes used needles directly into a puncture-resistant container without recapping, seals used dialyzer/tubing as a closed circuit for infectious waste, cleans and disinfects the bed rails, over-bed table, chair and console exterior after every session with 0.05–0.1% sodium hypochlorite or similar (JADP GL Ch. 3-III, Level 1A; floors and walls need no disinfectant), and performs hand hygiene right after removing gloves.
    - **Step Order:** ① Decannulate → ② Sharps right away → ③ Hemostasis → ④ Seal & dispose circuit → ⑤ Clean bedside & console → ⑥ Gloves & hand hygiene. When needles are removed one at a time, each one can go into the sharps container right away with ②. Skipping ahead shows which step to do first.
 4. **Bilingual Interface (`EN / JP`) & Responsive Layout**
@@ -59,6 +59,14 @@ The same tips appear on the rinseback-complete and cleaning screens.
 - As a teaching tool, this app's manual rinseback follows the dialyzer package insert (Nikkiso FDZ): flush the Y-port toward the pump → A-side by gravity → V-side by the pump.
 - Real practice varies a lot with the circuit and console. Some units leave it to the console's auto rinseback (e.g. D-FAS); others disconnect the A-side and return through a branch of the priming line. The reasons given for each step also vary, so follow your product's insert and your unit's manual.
 - Some units mark cleaning at a glance, e.g. leaving the pump covers open until cleaned, or using the syringe-pump plunger position.
+
+## 💡 Tip: Hemostasis for a Graft (AVG) or a Superficialized Artery
+
+This app practises on a native AV fistula (AVF). A graft (AVG) runs at higher internal pressure through a single channel, so pressing too hard risks clotting it off -- press with two fingers, just enough to still feel the thrill. A superficialized artery runs at an even higher pressure than a fistula, so it needs firmer compression: press a bit firmer for the first 5 minutes, then a bit lighter for the next 10 (if using a hemostasis belt, wrap it a bit tighter than for a fistula, and check the radial pulse and finger color so it isn't too tight).
+
+## 💡 Tip: How Many People Rinseback Takes
+
+The guideline says it is safest to have one person remove the needles and another operate the console's rinseback controls. It also allows one person to do both, provided the needles come out only after the saline-displacement rinseback and every console-panel step are finished -- which is the order this app follows (finish rinseback, then decannulate).
 
 ## Related Educational Tools
 - **Companion Setup & Priming Simulator:** [hemodialysis-setup-simulator](https://github.com/kariagepompadour/hemodialysis-setup-simulator) ([live demo](https://kariagepompadour.github.io/hemodialysis-setup-simulator/))

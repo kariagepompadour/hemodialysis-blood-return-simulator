@@ -568,7 +568,7 @@
 <script>
   // ===== 版番号と、開いたときの最新版チェック =====
   // アプリを直したら、この版番号を必ず上げる（例 2026-12-06a → 2026-12-06b）
-  const APP_VERSION = '2026-12-09d';
+  const APP_VERSION = '2026-12-09e';
   (function checkForNewerVersion() {
     document.addEventListener('DOMContentLoaded', () => {
       const lbl = document.getElementById('app-version-label');
@@ -2173,13 +2173,19 @@
              <li><strong>止血前の確認：</strong> 血圧と、血管の走行・深さ（皮膚と穿刺孔のずれ）を確認します。</li>
              <li><strong>スリル確認圧迫：</strong> 初め5分程度はシャントスリルが確認できる適切な圧力で圧迫します。</li>
              <li><strong>段階的減圧・確認：</strong> 以後5〜10分程度かけて徐々に弱め、15分程度後に漏血や腫脹がないことを確認します。</li>
-           </ul>`,
+             <li><strong>圧迫のコツ：</strong> ガーゼは三つ折り×三つ折りほどの大きさにし、3本の指でシャント血流を遮断しない程度（スリルが感じられる力）に圧迫します。</li>
+             <li><strong>止まらない場合：</strong> 15分程度圧迫しても血が止まらないときは、抗凝固薬の投与量・穿刺部位・凝固能について検討します。</li>
+           </ul>
+           <p>再出血は、止血場所と抜針場所のずれ、止血バンドの緩み、帰宅準備などで腕を動かして圧迫が緩むこと、が主な原因です。止血後は必ずシャント音とスリルを確認してから離床・帰宅してもらいます。</p>`,
           `<p>Standard AV access hemostasis steps aligned with Japanese Association of Dialysis Physicians Guidelines (6th ed.) verified.</p>
            <ul>
              <li><strong>Before Compression:</strong> Check blood pressure and the vessel course/depth (offset between skin and vessel puncture).</li>
              <li><strong>Thrill-Preserving Compression:</strong> Apply firm pressure for ~5 min while confirming thrill.</li>
              <li><strong>Gradual Release & Check:</strong> Ease gradually over 5–10 min and verify no bleeding or hematoma at ~15 min.</li>
-           </ul>`)
+             <li><strong>Compression Tips:</strong> Fold the gauze down to about a nine-square (folded in thirds, then thirds again) and press with three fingers -- firm enough to still feel the thrill, not enough to cut off flow.</li>
+             <li><strong>If it won't stop:</strong> If bleeding continues after ~15 min, review the anticoagulant dose, puncture site, and clotting status.</li>
+           </ul>
+           <p>Re-bleeding is usually caused by pressing off-target from the puncture site, a loosened hemostasis band, or the patient moving the arm while getting ready to leave. Always confirm the shunt sound and thrill before the patient gets up or goes home.</p>`)
       );
       return;
     }
@@ -2331,12 +2337,24 @@
          <ul>
            <li><strong>返血方式：</strong> ${returnMode === 'manual' ? (fluidSource === 'saline' ? '手動（生食置換返血）' : '手動（透析液置換返血）') : '自動返血'}（${fluidSource === 'saline' ? '生食バッグ' : 'オンライン置換'}）</li>
            <li><strong>感染・針刺し対策：</strong> リキャップなし耐貫通性容器廃棄・回路密閉廃棄・ベッド周囲と装置の清拭消毒・手袋廃棄後の手指衛生 完了</li>
-         </ul>`,
+         </ul>
+         <div style="margin-top:10px;padding:8px 10px;border:1px solid #fbbf24;border-radius:8px;background:rgba(251,191,36,0.08)">
+           <p style="margin:0 0 4px"><strong>💡 豆知識：人工血管（AVG）・動脈表在化の止血</strong></p>
+           <p style="margin:0 0 8px">このアプリは自己血管内シャント（AVF）で練習する設計です。人工血管（AVG）は血管内圧が高く1本道のため、圧迫が強すぎるとシャント閉塞を起こす危険があり、指2本でスリルを感じる程度に押さえます。動脈表在化は内シャントより血管内圧が高いため、より強い圧迫が必要で、最初の5分をやや強く、その後10分をやや弱めに押さえるのがポイントとされています（止血ベルトを使う場合は強めに巻き、橈骨動脈の触知や手指の色調変化で締めすぎを確認）。</p>
+           <p style="margin:0 0 4px"><strong>💡 豆知識：返血操作の人数について</strong></p>
+           <p style="margin:0">ガイドラインでは、抜針する人と透析用監視装置の返血操作をする人を分けて2名で行うことが安全面からは望ましいとされています。ただし、生食液置換での返血操作がすべて終わり、装置側の操作も終えてから抜針するという手順が守られている場合や、全自動返血装置を使っている場合は、1名で行ってもよいともされています。このアプリは、その1名で行う手順（返血完了→抜針）に沿っています。</p>
+         </div>`,
         `<p>All steps from saline rinseback to decannulation, thrill-verified hemostasis, sealed waste disposal, glove removal, and hand hygiene are complete, aligned with the <strong>Japanese Association of Dialysis Physicians Guidelines (6th ed.)</strong> and the <strong>Japanese Society for Dialysis Therapy Specialist Training Manual (6th ed.)</strong>.</p>
          <ul>
            <li><strong>Mode:</strong> ${returnMode === 'manual' ? (fluidSource === 'saline' ? 'Manual Saline Rinseback' : 'Manual Dialysate Rinseback') : 'Auto Rinseback'} (${fluidSource === 'saline' ? 'Saline Bag' : 'Online'})</li>
            <li><strong>Infection Safety:</strong> No-recap sharps disposal, sealed circuit disposal, bedside & console cleaning, glove discard & hand hygiene completed</li>
-         </ul>`) + nextActionsHTML()
+         </ul>
+         <div style="margin-top:10px;padding:8px 10px;border:1px solid #fbbf24;border-radius:8px;background:rgba(251,191,36,0.08)">
+           <p style="margin:0 0 4px"><strong>💡 Tip: hemostasis for a graft (AVG) or a superficialized artery</strong></p>
+           <p style="margin:0 0 8px">This app practises on a native AV fistula (AVF). A graft (AVG) runs at higher internal pressure through a single channel, so pressing too hard risks clotting it off -- press with two fingers, just enough to still feel the thrill. A superficialized artery runs at an even higher pressure than a fistula, so it needs firmer compression: press a bit firmer for the first 5 minutes, then a bit lighter for the next 10 (if using a hemostasis belt, wrap it a bit tighter than for a fistula, and check the radial pulse and finger color so it isn't too tight).</p>
+           <p style="margin:0 0 4px"><strong>💡 Tip: how many people rinseback takes</strong></p>
+           <p style="margin:0">The guideline says it is safest to have one person remove the needles and another operate the console's rinseback controls. It also allows one person to do both, provided the needles come out only after the saline-displacement rinseback and every console-panel step are finished -- which is the order this app follows (finish rinseback, then decannulate).</p>
+         </div>`) + nextActionsHTML()
     );
     launchConfetti();
   }
